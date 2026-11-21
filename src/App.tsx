@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ThemeMode, ActiveSection, ProgressBarStyle, ThemePalette, AcademicClass } from './types/theme';
 import { getTokens } from './theme/themeConfig';
 import { CLASS_9_SYLLABUS, SyllabusSubject, calculateSyllabusStats } from './data/class9Syllabus';
@@ -14,11 +14,86 @@ import { NotesVaultPage } from './pages/NotesVaultPage';
 import { BreathingResetPage } from './pages/BreathingResetPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ErrorBookPage } from './pages/ErrorBookPage';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { AuthModal } from './components/AuthModal';
+import {
+  fetchCloudSyllabusMap,
+  saveCloudSyllabusMap,
+  fetchCloudUserData,
+  saveCloudUserData,
+  fetchCloudErrorBook,
+  saveCloudErrorBook,
+  fetchCloudDailyGoals,
+  saveCloudDailyGoals,
+  subscribeToCloudSyllabus,
+  subscribeToCloudUserData,
+  SyllabusCompletionMap
+} from './services/cloudSync';
 import { motion, AnimatePresence } from 'motion/react';
 
-export default function App() {
+function extractCompletionMap(syllabus: SyllabusSubject[]): SyllabusCompletionMap {
+  const map: SyllabusCompletionMap = {};
+  syllabus.forEach((sub) => {
+    sub.chapters.forEach((ch) => {
+      ch.stages.forEach((st) => {
+        if (st.completed) {
+          map[`${sub.id}:${ch.id}:${st.id}`] = {
+            completed: true,
+            completedAt: st.completedAt,
+          };
+        }
+      });
+    });
+  });
+  return map;
+}
+
+function applyCompletionMap(
+  syllabus: SyllabusSubject[],
+  map: SyllabusCompletionMap
+): SyllabusSubject[] {
+  return syllabus.map((sub) => ({
+    ...sub,
+    chapters: sub.chapters.map((ch) => ({
+      ...ch,
+      stages: ch.stages.map((st) => {
+        const key = `${sub.id}:${ch.id}:${st.id}`;
+        const legacyKey = `${sub.id}_${ch.id}_${st.id}`;
+        const record = map[key] || map[legacyKey];
+        if (record && record.completed) {
+          return {
+            ...st,
+            completed: true,
+            completedAt: record.completedAt || st.completedAt || new Date().toISOString(),
+          };
+        }
+        return {
+          ...st,
+          completed: false,
+          completedAt: undefined,
+        };
+      }),
+    })),
+  }));
+}
+
+function AppWorkspace() {
+  const { currentUser, updateUserProfileName } = useAuth();
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+
   // 2-second opening relaxing loading animation
   const [showSplash, setShowSplash] = useState(true);
+
+  // User's Selected Avatar (persisted & synced to cloud)
+  const [userAvatarId, setUserAvatarId] = useState<string>(() => {
+    return localStorage.getItem('athenaeum_user_avatar') || 'iron-man';
+  });
+
+  // First-time cloud login prompt modal (shown only once right after splash ends)
+  const [showFirstTimeAuthModal, setShowFirstTimeAuthModal] = useState<boolean>(() => {
+    const dismissed = localStorage.getItem('athenaeum_auth_prompt_dismissed') === 'true';
+    return !dismissed;
+  });
 
   // User's Name (persisted - personalized across the workspace)
   const [userName, setUserName] = useState<string>(() => {
@@ -273,29 +348,285 @@ export default function App() {
 
   // Handle first-time class onboarding selection with name
   const handleSelectFirstTimeClass = (cls: AcademicClass, name: string) => {
+    const trimmed = name.trim() || 'Scholar';
     setSelectedClass(cls);
-    setUserName(name);
+    setUserName(trimmed);
     localStorage.setItem('athenaeum_selected_class', cls);
-    localStorage.setItem('athenaeum_user_name', name);
+    localStorage.setItem('athenaeum_user_name', trimmed);
     setShowClassModal(false);
+    if (currentUser) {
+      updateUserProfileName(trimmed).catch(() => {});
+      saveCloudUserData(currentUser.uid, { userName: trimmed, displayName: trimmed, selectedClass: cls });
+    }
   };
 
-  // Update username handler
+  // Single unified username update handler - syncs locally, to Firebase Auth profile, and Cloud Firestore
   const handleUpdateUserName = (newName: string) => {
-    setUserName(newName);
-    localStorage.setItem('athenaeum_user_name', newName);
+    const trimmed = newName.trim();
+    if (!trimmed) return;
+    setUserName(trimmed);
+    localStorage.setItem('athenaeum_user_name', trimmed);
+    if (currentUser) {
+      setSyncStatus('syncing');
+      updateUserProfileName(trimmed).catch((e) => console.warn('Could not update Auth displayName', e));
+      saveCloudUserData(currentUser.uid, { userName: trimmed, displayName: trimmed })
+        .then(() => {
+          setSyncStatus('saved');
+          setTimeout(() => setSyncStatus('idle'), 2000);
+        })
+        .catch(() => setSyncStatus('error'));
+    }
   };
+
+  // Called when user logs in or creates account via AuthModal (Google or Email)
+  const handleNameLinked = (linkedName: string) => {
+    const trimmed = linkedName.trim();
+    if (!trimmed) return;
+    setUserName(trimmed);
+    localStorage.setItem('athenaeum_user_name', trimmed);
+    if (currentUser) {
+      updateUserProfileName(trimmed).catch(() => {});
+      saveCloudUserData(currentUser.uid, { userName: trimmed, displayName: trimmed });
+    }
+  };
+
+  const isCloudSyncReady = useRef(false);
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'saved' | 'error'>('idle');
+
+  // Stable callback for splash loader finish (prevents restarts on re-render)
+  const handleFinishSplash = useCallback(() => {
+    setShowSplash(false);
+  }, []);
+
+  // Cloud sync user profile (Avatar, Name, Class) & Syllabus (Authoritative Source of Truth) on login
+  useEffect(() => {
+    if (!currentUser) {
+      isCloudSyncReady.current = false;
+      return;
+    }
+
+    setShowFirstTimeAuthModal(false);
+    localStorage.setItem('athenaeum_auth_prompt_dismissed', 'true');
+    setSyncStatus('syncing');
+
+    const syncUserData = async () => {
+      try {
+        // 1. Fetch user profile from Cloud
+        const cloudUser = await fetchCloudUserData(currentUser.uid);
+        
+        // Single unified identity resolution:
+        // Cloud profile -> Firebase Auth -> Local name -> Default
+        let unifiedName = '';
+        if (cloudUser && cloudUser.userName && cloudUser.userName.trim()) {
+          unifiedName = cloudUser.userName.trim();
+        } else if (currentUser.displayName && currentUser.displayName.trim()) {
+          unifiedName = currentUser.displayName.trim();
+        } else if (userName && userName.trim()) {
+          unifiedName = userName.trim();
+        } else {
+          unifiedName = 'Scholar';
+        }
+
+        setUserName(unifiedName);
+        localStorage.setItem('athenaeum_user_name', unifiedName);
+
+        // Keep Auth profile displayName and Firestore document synchronized with this single entity
+        if (currentUser.displayName !== unifiedName) {
+          updateUserProfileName(unifiedName).catch(() => {});
+        }
+        if (!cloudUser || cloudUser.userName !== unifiedName) {
+          saveCloudUserData(currentUser.uid, { userName: unifiedName, displayName: unifiedName });
+        }
+
+        // Avatar sync
+        if (cloudUser && cloudUser.userAvatarId) {
+          setUserAvatarId(cloudUser.userAvatarId);
+          localStorage.setItem('athenaeum_user_avatar', cloudUser.userAvatarId);
+        } else if (userAvatarId) {
+          await saveCloudUserData(currentUser.uid, { userAvatarId });
+        }
+
+        // Selected Class sync
+        if (cloudUser && cloudUser.selectedClass) {
+          setSelectedClass(cloudUser.selectedClass);
+          localStorage.setItem('athenaeum_selected_class', cloudUser.selectedClass);
+        }
+
+        // 2. Fetch Class 9 Syllabus from Cloud (Authoritative master)
+        const cloudSyllabusMap9 = await fetchCloudSyllabusMap(currentUser.uid, '9');
+        if (cloudSyllabusMap9 !== null) {
+          // Cloud is the master source of truth! Reopened stages are faithfully respected.
+          const syncedSyllabus9 = applyCompletionMap(CLASS_9_SYLLABUS, cloudSyllabusMap9);
+          setClass9Syllabus(syncedSyllabus9);
+          localStorage.setItem('athenaeum_class9_syllabus', JSON.stringify(syncedSyllabus9));
+        } else {
+          // Brand new user only: seed cloud once with existing local progress
+          const localMap9 = extractCompletionMap(class9Syllabus);
+          if (Object.keys(localMap9).length > 0) {
+            await saveCloudSyllabusMap(currentUser.uid, '9', localMap9);
+          }
+        }
+
+        // 3. Fetch Class 11 Syllabus from Cloud (Authoritative master)
+        const cloudSyllabusMap11 = await fetchCloudSyllabusMap(currentUser.uid, '11');
+        if (cloudSyllabusMap11 !== null) {
+          // Cloud is the master source of truth!
+          const syncedSyllabus11 = applyCompletionMap(CLASS_11_SYLLABUS, cloudSyllabusMap11);
+          setClass11Syllabus(syncedSyllabus11);
+          localStorage.setItem('athenaeum_class11_syllabus', JSON.stringify(syncedSyllabus11));
+        } else {
+          // Brand new user only: seed cloud once with existing local progress
+          const localMap11 = extractCompletionMap(class11Syllabus);
+          if (Object.keys(localMap11).length > 0) {
+            await saveCloudSyllabusMap(currentUser.uid, '11', localMap11);
+          }
+        }
+
+        // 4. Fetch and Sync Error Book across devices (Class 9 & 11)
+        const cloudErrors9 = await fetchCloudErrorBook(currentUser.uid, '9');
+        if (cloudErrors9 !== null) {
+          localStorage.setItem('athenaeum_error_book_9', JSON.stringify(cloudErrors9));
+          localStorage.setItem('athenaeum_error_book', JSON.stringify(cloudErrors9));
+        } else {
+          try {
+            const savedLocal9 = localStorage.getItem('athenaeum_error_book_9') || localStorage.getItem('athenaeum_error_book');
+            if (savedLocal9) {
+              const parsed = JSON.parse(savedLocal9);
+              if (Array.isArray(parsed) && parsed.length > 0) {
+                await saveCloudErrorBook(currentUser.uid, '9', parsed);
+              }
+            }
+          } catch {}
+        }
+
+        const cloudErrors11 = await fetchCloudErrorBook(currentUser.uid, '11');
+        if (cloudErrors11 !== null) {
+          localStorage.setItem('athenaeum_error_book_11', JSON.stringify(cloudErrors11));
+        } else {
+          try {
+            const savedLocal11 = localStorage.getItem('athenaeum_error_book_11');
+            if (savedLocal11) {
+              const parsed = JSON.parse(savedLocal11);
+              if (Array.isArray(parsed) && parsed.length > 0) {
+                await saveCloudErrorBook(currentUser.uid, '11', parsed);
+              }
+            }
+          } catch {}
+        }
+
+        // 5. Fetch and Sync Today's Priorities & Rhythm / Daily Goals (Class 9 & 11)
+        const cloudGoals9 = await fetchCloudDailyGoals(currentUser.uid, '9');
+        if (cloudGoals9 !== null) {
+          localStorage.setItem('athenaeum_daily_planning_goals_9', JSON.stringify(cloudGoals9));
+        } else {
+          try {
+            const savedLocalGoals9 = localStorage.getItem('athenaeum_daily_planning_goals_9');
+            if (savedLocalGoals9) {
+              const parsed = JSON.parse(savedLocalGoals9);
+              if (Array.isArray(parsed) && parsed.length > 0) {
+                await saveCloudDailyGoals(currentUser.uid, '9', parsed);
+              }
+            }
+          } catch {}
+        }
+
+        const cloudGoals11 = await fetchCloudDailyGoals(currentUser.uid, '11');
+        if (cloudGoals11 !== null) {
+          localStorage.setItem('athenaeum_daily_planning_goals_11', JSON.stringify(cloudGoals11));
+        } else {
+          try {
+            const savedLocalGoals11 = localStorage.getItem('athenaeum_daily_planning_goals_11');
+            if (savedLocalGoals11) {
+              const parsed = JSON.parse(savedLocalGoals11);
+              if (Array.isArray(parsed) && parsed.length > 0) {
+                await saveCloudDailyGoals(currentUser.uid, '11', parsed);
+              }
+            }
+          } catch {}
+        }
+
+        isCloudSyncReady.current = true;
+        setSyncStatus('saved');
+        setTimeout(() => setSyncStatus('idle'), 2500);
+      } catch (err) {
+        console.error('Failed to sync user data from cloud:', err);
+        setSyncStatus('error');
+      }
+    };
+
+    syncUserData();
+  }, [currentUser]);
+
+  // Real-time multi-device subscription (Event-driven, ZERO polling)
+  useEffect(() => {
+    if (!currentUser) return;
+
+    // Listen to real-time syllabus changes (e.g. stage reopened or completed on other device)
+    const unsubscribeSyllabus = subscribeToCloudSyllabus(currentUser.uid, selectedClass, (updatedMap) => {
+      if (selectedClass === '11') {
+        setClass11Syllabus((_prev) => {
+          const synced = applyCompletionMap(CLASS_11_SYLLABUS, updatedMap);
+          localStorage.setItem('athenaeum_class11_syllabus', JSON.stringify(synced));
+          return synced;
+        });
+      } else {
+        setClass9Syllabus((_prev) => {
+          const synced = applyCompletionMap(CLASS_9_SYLLABUS, updatedMap);
+          localStorage.setItem('athenaeum_class9_syllabus', JSON.stringify(synced));
+          return synced;
+        });
+      }
+    });
+
+    // Listen to real-time profile changes (username & avatar changed on other device)
+    const unsubscribeProfile = subscribeToCloudUserData(currentUser.uid, (data) => {
+      if (data.userName && data.userName.trim()) {
+        const cloudName = data.userName.trim();
+        setUserName((prev) => {
+          if (prev !== cloudName) {
+            localStorage.setItem('athenaeum_user_name', cloudName);
+            return cloudName;
+          }
+          return prev;
+        });
+      }
+      if (data.userAvatarId) {
+        setUserAvatarId((prev) => {
+          if (prev !== data.userAvatarId) {
+            localStorage.setItem('athenaeum_user_avatar', data.userAvatarId!);
+            return data.userAvatarId!;
+          }
+          return prev;
+        });
+      }
+    });
+
+    return () => {
+      unsubscribeSyllabus();
+      unsubscribeProfile();
+    };
+  }, [currentUser, selectedClass]);
 
   // Switch class handler (from Settings)
   const handleSwitchClass = (cls: AcademicClass) => {
     setSelectedClass(cls);
     localStorage.setItem('athenaeum_selected_class', cls);
+    if (currentUser) {
+      saveCloudUserData(currentUser.uid, { selectedClass: cls });
+    }
   };
 
   // Mark stage as completed and timestamp it
   const handleCompleteStage = (subjectId: string, chapterId: string, stageId: string) => {
-    const updateFn = (prev: SyllabusSubject[]) =>
-      prev.map((sub) => {
+    const timestamp = new Date().toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
+    const updateFn = (prev: SyllabusSubject[]) => {
+      const updated = prev.map((sub) => {
         if (sub.id !== subjectId) return sub;
 
         const updatedChapters = sub.chapters.map((ch) => {
@@ -306,12 +637,7 @@ export default function App() {
             return {
               ...st,
               completed: true,
-              completedAt: new Date().toLocaleDateString('en-US', {
-                month: 'short',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              }),
+              completedAt: timestamp,
             };
           });
 
@@ -320,6 +646,21 @@ export default function App() {
 
         return { ...sub, chapters: updatedChapters };
       });
+
+      // Directly sync to cloud in real-time
+      if (currentUser) {
+        setSyncStatus('syncing');
+        const map = extractCompletionMap(updated);
+        saveCloudSyllabusMap(currentUser.uid, selectedClass, map)
+          .then(() => {
+            setSyncStatus('saved');
+            setTimeout(() => setSyncStatus('idle'), 2000);
+          })
+          .catch(() => setSyncStatus('error'));
+      }
+
+      return updated;
+    };
 
     if (selectedClass === '11') {
       setClass11Syllabus(updateFn);
@@ -330,8 +671,8 @@ export default function App() {
 
   // Reopen stage back to active
   const handleReopenStage = (subjectId: string, chapterId: string, stageId: string) => {
-    const updateFn = (prev: SyllabusSubject[]) =>
-      prev.map((sub) => {
+    const updateFn = (prev: SyllabusSubject[]) => {
+      const updated = prev.map((sub) => {
         if (sub.id !== subjectId) return sub;
 
         const updatedChapters = sub.chapters.map((ch) => {
@@ -351,6 +692,21 @@ export default function App() {
 
         return { ...sub, chapters: updatedChapters };
       });
+
+      // Directly sync to cloud in real-time
+      if (currentUser) {
+        setSyncStatus('syncing');
+        const map = extractCompletionMap(updated);
+        saveCloudSyllabusMap(currentUser.uid, selectedClass, map)
+          .then(() => {
+            setSyncStatus('saved');
+            setTimeout(() => setSyncStatus('idle'), 2000);
+          })
+          .catch(() => setSyncStatus('error'));
+      }
+
+      return updated;
+    };
 
     if (selectedClass === '11') {
       setClass11Syllabus(updateFn);
@@ -372,14 +728,35 @@ export default function App() {
         {showSplash && (
           <SplashLoader
             tokens={tokens}
-            onFinish={() => setShowSplash(false)}
+            onFinish={handleFinishSplash}
           />
         )}
       </AnimatePresence>
 
-      {/* First-Time User Class Selection Dialog */}
+      {/* First-Time Welcome Cloud Login Dialog (Right after splash ends, if not logged in & not dismissed) */}
       <AnimatePresence>
-        {!showSplash && showClassModal && (
+        {!showSplash && !currentUser && showFirstTimeAuthModal && (
+          <AuthModal
+            tokens={tokens}
+            isOpen={true}
+            isFirstTimePrompt={true}
+            currentUserName={userName}
+            onNameLinked={handleNameLinked}
+            onClose={() => {
+              setShowFirstTimeAuthModal(false);
+              localStorage.setItem('athenaeum_auth_prompt_dismissed', 'true');
+            }}
+            onContinueAsGuest={() => {
+              setShowFirstTimeAuthModal(false);
+              localStorage.setItem('athenaeum_auth_prompt_dismissed', 'true');
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* First-Time User Class Selection Dialog (Shown after auth decision if never chosen) */}
+      <AnimatePresence>
+        {!showSplash && !showFirstTimeAuthModal && showClassModal && (
           <ClassSelectionModal
             tokens={tokens}
             initialName={userName}
@@ -395,6 +772,10 @@ export default function App() {
         tokens={tokens}
         overallPercentage={stats.overallPercentage}
         selectedClass={selectedClass}
+        userAvatarId={userAvatarId}
+        userName={userName}
+        syncStatus={syncStatus}
+        onOpenAuth={() => setIsAuthModalOpen(true)}
       />
 
       {/* Main Content Area */}
@@ -410,6 +791,7 @@ export default function App() {
               tokens={tokens}
               userName={userName}
               selectedClass={selectedClass}
+              userAvatarId={userAvatarId}
               onSelectSection={handleSelectSection}
             />
           )}
@@ -420,6 +802,7 @@ export default function App() {
               syllabus={activeSyllabus}
               progressStyle={progressStyle}
               selectedClass={selectedClass}
+              userName={userName}
               onCompleteStage={handleCompleteStage}
               onReopenStage={handleReopenStage}
               onBack={handleBackToHome}
@@ -480,6 +863,14 @@ export default function App() {
               setSelectedClass={handleSwitchClass}
               userName={userName}
               setUserName={handleUpdateUserName}
+              userAvatarId={userAvatarId}
+              setUserAvatarId={(id) => {
+                setUserAvatarId(id);
+                localStorage.setItem('athenaeum_user_avatar', id);
+                if (currentUser) {
+                  saveCloudUserData(currentUser.uid, { userAvatarId: id });
+                }
+              }}
               onBack={handleBackToHome}
             />
           )}
@@ -526,6 +917,23 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      {/* Cloud Authentication & Sync Dialog */}
+      <AuthModal
+        tokens={tokens}
+        isOpen={isAuthModalOpen}
+        currentUserName={userName}
+        onNameLinked={handleNameLinked}
+        onClose={() => setIsAuthModalOpen(false)}
+      />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppWorkspace />
+    </AuthProvider>
   );
 }

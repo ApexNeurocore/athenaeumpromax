@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { ColorTokens, ActiveSection, AcademicClass } from '../types/theme';
 import { getRandomQuote } from '../data/quotes';
 import { AcademicSessionCountdown } from '../components/AcademicSessionCountdown';
+import { AvatarIcon } from '../components/AvatarIcon';
+import { getAvatarById } from '../data/avatars';
 import {
   BarChart3,
   Timer,
@@ -22,6 +24,7 @@ interface LandingPageProps {
   tokens: ColorTokens;
   userName?: string;
   selectedClass: AcademicClass;
+  userAvatarId?: string;
   onSelectSection: (section: ActiveSection) => void;
 }
 
@@ -29,6 +32,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   tokens,
   userName,
   selectedClass,
+  userAvatarId,
   onSelectSection,
 }) => {
   // Random motivational quote initialized on load
@@ -124,15 +128,23 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </span>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
-          <h1
-            className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold tracking-tight"
-            style={{ color: tokens.textPrimary }}
-          >
-            Hi, {userName || 'Scholar'}
-          </h1>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5">
+            <AvatarIcon avatarId={userAvatarId} size={54} />
+            <div>
+              <h1
+                className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold tracking-tight"
+                style={{ color: tokens.textPrimary }}
+              >
+                Hi, {userName || 'Scholar'}
+              </h1>
+              <span className="text-xs font-mono font-medium block opacity-90" style={{ color: tokens.accentPrimary }}>
+                {getAvatarById(userAvatarId).name} · &ldquo;{getAvatarById(userAvatarId).tagline}&rdquo;
+              </span>
+            </div>
+          </div>
 
-          <span className="text-xs sm:text-sm font-body opacity-75" style={{ color: tokens.textSecondary }}>
+          <span className="text-xs sm:text-sm font-body opacity-75 self-start sm:self-auto" style={{ color: tokens.textSecondary }}>
             Today · Keep your mind calm & steady
           </span>
         </div>

@@ -1,6 +1,8 @@
 import React from 'react';
 import { ThemeMode, ColorTokens, AcademicClass } from '../types/theme';
-import { Sun, Moon, GraduationCap } from 'lucide-react';
+import { Sun, Moon, GraduationCap, Cloud, CheckCircle2, RefreshCw } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import { AvatarIcon } from './AvatarIcon';
 
 interface NavigationProps {
   themeMode: ThemeMode;
@@ -8,6 +10,10 @@ interface NavigationProps {
   tokens: ColorTokens;
   overallPercentage: number;
   selectedClass: AcademicClass;
+  onOpenAuth: () => void;
+  userAvatarId?: string;
+  userName?: string;
+  syncStatus?: 'idle' | 'syncing' | 'saved' | 'error';
 }
 
 export const Navigation: React.FC<NavigationProps> = ({
@@ -16,7 +22,12 @@ export const Navigation: React.FC<NavigationProps> = ({
   tokens,
   overallPercentage,
   selectedClass,
+  onOpenAuth,
+  userAvatarId,
+  userName,
+  syncStatus = 'idle',
 }) => {
+  const { currentUser } = useAuth();
   return (
     <header
       className="sticky top-0 z-40 transition-colors duration-200 border-b backdrop-blur-md"
@@ -62,11 +73,51 @@ export const Navigation: React.FC<NavigationProps> = ({
           <span className="font-semibold" style={{ color: tokens.textPrimary }}>{overallPercentage.toFixed(2)}% Completed</span>
         </div>
 
-        {/* Zone 3: ALWAYS on top right corner - Dark & Light Mode Toggle ONLY (Class switch removed from header) */}
-        <div className="flex items-center gap-3">
+        {/* Zone 3: Top right corner - Cloud Sync & Theme Toggle */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          {/* Cloud Sync / Account Button */}
+          <button
+            onClick={onOpenAuth}
+            className="min-h-[44px] px-3 py-2 rounded-xl border flex items-center gap-2 transition-all duration-200 hover:brightness-95 active:scale-95 shadow-xs"
+            style={{
+              backgroundColor: tokens.surface,
+              borderColor: tokens.borderStrong,
+              color: tokens.textPrimary,
+            }}
+            title={currentUser ? `Signed in as ${userName || currentUser.displayName || currentUser.email}` : 'Sign in to sync your study progress to cloud'}
+          >
+            {currentUser ? (
+              <>
+                <AvatarIcon avatarId={userAvatarId} size={22} />
+                <span className="hidden sm:inline text-xs font-medium max-w-[100px] truncate">
+                  {(userName || currentUser.displayName || 'Scholar').split(' ')[0]}
+                </span>
+                {syncStatus === 'syncing' ? (
+                  <span title="Syncing to Cloud...">
+                    <RefreshCw className="w-3 h-3 animate-spin text-amber-500" />
+                  </span>
+                ) : syncStatus === 'saved' ? (
+                  <span title="Saved to Cloud ✓">
+                    <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                  </span>
+                ) : syncStatus === 'error' ? (
+                  <span className="w-2 h-2 rounded-full bg-red-500 shadow-xs" title="Sync issue (saved locally)" />
+                ) : (
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-xs" title="Cloud Active" />
+                )}
+              </>
+            ) : (
+              <>
+                <AvatarIcon avatarId={userAvatarId} size={20} />
+                <span className="hidden sm:inline text-xs font-medium">Cloud Sync</span>
+              </>
+            )}
+          </button>
+
+          {/* Theme Mode Toggle */}
           <button
             onClick={() => setThemeMode(themeMode === 'light' ? 'dark' : 'light')}
-            className="min-h-[44px] min-w-[44px] px-3.5 py-2 rounded-xl border flex items-center gap-2 transition-all duration-200 hover:brightness-95 active:scale-95 shadow-xs"
+            className="min-h-[44px] min-w-[44px] px-3 py-2 rounded-xl border flex items-center gap-2 transition-all duration-200 hover:brightness-95 active:scale-95 shadow-xs"
             style={{
               backgroundColor: tokens.surface,
               borderColor: tokens.borderStrong,
@@ -78,12 +129,12 @@ export const Navigation: React.FC<NavigationProps> = ({
             {themeMode === 'light' ? (
               <>
                 <Moon className="w-4 h-4 text-emerald-950" />
-                <span className="hidden sm:inline text-xs font-medium">Night Mode</span>
+                <span className="hidden md:inline text-xs font-medium">Night Mode</span>
               </>
             ) : (
               <>
                 <Sun className="w-4 h-4 text-amber-300" />
-                <span className="hidden sm:inline text-xs font-medium">Day Mode</span>
+                <span className="hidden md:inline text-xs font-medium">Day Mode</span>
               </>
             )}
           </button>

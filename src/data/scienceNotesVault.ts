@@ -3,7 +3,7 @@ export interface ScienceItem {
   name: string;
   expression?: string;
   details: string;
-  tag?: 'Formula' | 'Law' | 'Definition' | 'Principle' | 'Concept' | 'Result';
+  tag?: 'Formula' | 'Law' | 'Definition' | 'Principle' | 'Concept' | 'Result' | 'Rule' | 'Theorem' | 'Identity';
   note?: string;
 }
 

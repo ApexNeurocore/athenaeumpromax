@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ColorTokens, ThemeMode, ThemePalette, ProgressBarStyle, AcademicClass } from '../types/theme';
 import { PALETTES } from '../theme/themeConfig';
 import { ProgressVisualizer } from '../components/ProgressVisualizer';
+import { AvatarIcon } from '../components/AvatarIcon';
+import { AvatarPickerModal } from '../components/AvatarPickerModal';
+import { getAvatarById } from '../data/avatars';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
@@ -40,6 +43,8 @@ interface SettingsPageProps {
   setSelectedClass: (cls: AcademicClass) => void;
   userName: string;
   setUserName: (name: string) => void;
+  userAvatarId: string;
+  setUserAvatarId: (avatarId: string) => void;
   onBack: () => void;
 }
 
@@ -55,12 +60,20 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   setSelectedClass,
   userName,
   setUserName,
+  userAvatarId,
+  setUserAvatarId,
   onBack,
 }) => {
   const [timerDuration, setTimerDuration] = useState('25');
   const [demoPercentage, setDemoPercentage] = useState(72);
   const [nameInput, setNameInput] = useState(userName);
   const [showSavedFeedback, setShowSavedFeedback] = useState(false);
+  const [isAvatarPickerOpen, setIsAvatarPickerOpen] = useState(false);
+
+  // Synchronize input when userName updates from cloud or login
+  useEffect(() => {
+    setNameInput(userName);
+  }, [userName]);
 
   // Confirmation modal state for changing academic class
   const [pendingClassChange, setPendingClassChange] = useState<AcademicClass | null>(null);
@@ -227,7 +240,40 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </p>
         </div>
 
-        {/* 0A. USER PROFILE & NAME */}
+        {/* 0A. SCHOLAR AVATAR & PERSONA */}
+        <div className="p-5 sm:p-6 rounded-2xl border space-y-4" style={{ backgroundColor: tokens.canvas, borderColor: tokens.borderSubtle }}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <AvatarIcon avatarId={userAvatarId} size={54} />
+              <div>
+                <span className="text-[10px] font-mono uppercase tracking-wider block font-semibold" style={{ color: tokens.accentPrimary }}>
+                  Active Persona: {getAvatarById(userAvatarId).universe === 'marvel' ? 'Marvel Avenger' : 'Hogwarts Scholar'}
+                </span>
+                <h3 className="text-base sm:text-lg font-serif font-bold" style={{ color: tokens.textPrimary }}>
+                  {getAvatarById(userAvatarId).name}
+                </h3>
+                <p className="text-xs" style={{ color: tokens.textSecondary }}>
+                  &ldquo;{getAvatarById(userAvatarId).tagline}&rdquo;
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsAvatarPickerOpen(true)}
+              className="px-4 py-2 rounded-xl border text-xs font-semibold self-start sm:self-auto transition-all hover:brightness-95 active:scale-95"
+              style={{
+                backgroundColor: tokens.surface,
+                borderColor: tokens.borderStrong,
+                color: tokens.textPrimary,
+              }}
+            >
+              Choose Avatar (Avengers & Harry Potter)
+            </button>
+          </div>
+        </div>
+
+        {/* 0B. USER PROFILE & NAME */}
         <div className="p-5 sm:p-6 rounded-2xl border space-y-3" style={{ backgroundColor: tokens.canvas, borderColor: tokens.borderSubtle }}>
           <div className="flex items-center gap-2">
             <User className="w-5 h-5" style={{ color: tokens.accentPrimary }} />
@@ -807,6 +853,18 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </div>
         )}
       </AnimatePresence>
+
+      {/* Avatar Picker Modal */}
+      <AvatarPickerModal
+        tokens={tokens}
+        isOpen={isAvatarPickerOpen}
+        selectedAvatarId={userAvatarId}
+        onSelectAvatar={(id) => {
+          setUserAvatarId(id);
+          localStorage.setItem('athenaeum_user_avatar', id);
+        }}
+        onClose={() => setIsAvatarPickerOpen(false)}
+      />
     </div>
   );
 };

@@ -3,7 +3,7 @@ export interface MathItem {
   name: string;
   expression?: string; // Formatted mathematical expression
   details: string; // Description or derivation or condition
-  tag?: 'Formula' | 'Theorem' | 'Identity' | 'Result' | 'Definition';
+  tag?: 'Formula' | 'Theorem' | 'Identity' | 'Result' | 'Definition' | 'Concept' | 'Property' | 'Law';
   note?: string; // Special notes like (Baudhāyana–Pythagoras, Āryabhaṭa, etc.)
 }
 

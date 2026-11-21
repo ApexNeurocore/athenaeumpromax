@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { ColorTokens } from '../types/theme';
 import { motion } from 'motion/react';
-import { Sparkles, Heart } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 
 interface SplashLoaderProps {
   tokens: ColorTokens;
@@ -11,9 +11,14 @@ interface SplashLoaderProps {
 
 export const SplashLoader: React.FC<SplashLoaderProps> = ({ tokens, userName, onFinish }) => {
   const [progress, setProgress] = useState(0);
+  const onFinishRef = useRef(onFinish);
 
   useEffect(() => {
-    // 2-second smooth timer
+    onFinishRef.current = onFinish;
+  }, [onFinish]);
+
+  useEffect(() => {
+    // 2-second smooth, continuous timer that never resets
     const startTime = Date.now();
     const duration = 2000;
 
@@ -24,19 +29,21 @@ export const SplashLoader: React.FC<SplashLoaderProps> = ({ tokens, userName, on
 
       if (elapsed >= duration) {
         clearInterval(interval);
-        setTimeout(onFinish, 200); // Gentle 200ms settling
+        setTimeout(() => {
+          onFinishRef.current();
+        }, 120);
       }
-    }, 25);
+    }, 20);
 
     return () => clearInterval(interval);
-  }, [onFinish]);
+  }, []); // Run strictly once on mount
 
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, scale: 0.98 }}
-      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
       className="fixed inset-0 z-50 flex flex-col items-center justify-center p-6 text-center select-none"
       style={{
         backgroundColor: tokens.canvas,
@@ -104,7 +111,7 @@ export const SplashLoader: React.FC<SplashLoaderProps> = ({ tokens, userName, on
           style={{ backgroundColor: tokens.progressBarBg }}
         >
           <motion.div
-            className="h-full rounded-full"
+            className="h-full rounded-full transition-all duration-75"
             style={{
               width: `${progress}%`,
               backgroundColor: tokens.accentPrimary,

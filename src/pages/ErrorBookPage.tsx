@@ -4,6 +4,8 @@ import { CLASS_9_SYLLABUS, SyllabusSubject, SyllabusChapter } from '../data/clas
 import { CLASS_11_SYLLABUS } from '../data/class11Syllabus';
 import { ErrorBookEntry, ErrorUrgency, URGENCY_LABELS } from '../types/errorBook';
 import { compressImage } from '../utils/imageCompressor';
+import { useAuth } from '../contexts/AuthContext';
+import { saveCloudErrorBook, fetchCloudErrorBook, subscribeToCloudErrorBook } from '../services/cloudSync';
 import {
   BookmarkCheck,
   ChevronLeft,
@@ -72,6 +74,7 @@ export const ErrorBookPage: React.FC<ErrorBookPageProps> = ({
   const [statusFilter, setStatusFilter] = useState<'all' | 'unresolved' | 'resolved'>('all');
 
   const storageKey = selectedClass === '11' ? 'athenaeum_error_book_11' : 'athenaeum_error_book_9';
+  const { currentUser } = useAuth();
 
   // Stored error book entries
   const [entries, setEntries] = useState<ErrorBookEntry[]>(() => {
@@ -84,31 +87,79 @@ export const ErrorBookPage: React.FC<ErrorBookPageProps> = ({
     return [];
   });
 
-  // Reload when switching selectedClass
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(storageKey) || (selectedClass === '9' ? localStorage.getItem('athenaeum_error_book') : null);
-      if (saved) {
-        setEntries(JSON.parse(saved));
-        return;
-      }
-      setEntries([]);
-    } catch {
-      setEntries([]);
-    }
-  }, [selectedClass, storageKey]);
+  const isInitialLoaded = useRef(false);
 
-  // Persist entries to localStorage
+  // Reload when switching selectedClass or logging in
   useEffect(() => {
+    isInitialLoaded.current = false;
+    const loadEntries = async () => {
+      let currentLocal: ErrorBookEntry[] = [];
+      try {
+        const saved = localStorage.getItem(storageKey) || (selectedClass === '9' ? localStorage.getItem('athenaeum_error_book') : null);
+        if (saved) currentLocal = JSON.parse(saved);
+      } catch {
+        currentLocal = [];
+      }
+
+      if (currentUser) {
+        const cloudData = await fetchCloudErrorBook(currentUser.uid, selectedClass);
+        if (cloudData && cloudData.length > 0) {
+          // Merge local and cloud by entry id
+          const idMap = new Map<string, ErrorBookEntry>();
+          cloudData.forEach((item) => idMap.set(item.id, item));
+          currentLocal.forEach((item) => {
+            if (!idMap.has(item.id)) idMap.set(item.id, item);
+          });
+          const merged = Array.from(idMap.values());
+          setEntries(merged);
+          localStorage.setItem(storageKey, JSON.stringify(merged));
+          setTimeout(() => { isInitialLoaded.current = true; }, 100);
+          return;
+        } else if (currentLocal.length > 0) {
+          // Seed cloud with local once
+          await saveCloudErrorBook(currentUser.uid, selectedClass, currentLocal);
+        }
+      }
+
+      setEntries(currentLocal);
+      setTimeout(() => { isInitialLoaded.current = true; }, 100);
+    };
+
+    loadEntries();
+  }, [selectedClass, storageKey, currentUser]);
+
+  // Real-time listener for Error Book updates from other devices (Event-driven, ZERO polling)
+  useEffect(() => {
+    if (!currentUser) return;
+    const unsubscribe = subscribeToCloudErrorBook(currentUser.uid, selectedClass, (cloudEntries) => {
+      setEntries(cloudEntries);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(cloudEntries));
+        if (selectedClass === '9') {
+          localStorage.setItem('athenaeum_error_book', JSON.stringify(cloudEntries));
+        }
+      } catch (err) {
+        console.error('Failed to sync cloud error entries to local storage', err);
+      }
+    });
+    return () => unsubscribe();
+  }, [currentUser, selectedClass, storageKey]);
+
+  // Persist entries to localStorage & Cloud Firestore (only on actual user modifications)
+  useEffect(() => {
+    if (!isInitialLoaded.current) return;
     try {
       localStorage.setItem(storageKey, JSON.stringify(entries));
       if (selectedClass === '9') {
         localStorage.setItem('athenaeum_error_book', JSON.stringify(entries));
       }
+      if (currentUser) {
+        saveCloudErrorBook(currentUser.uid, selectedClass, entries);
+      }
     } catch (e) {
       console.error('Failed to persist error book entries', e);
     }
-  }, [entries, selectedClass, storageKey]);
+  }, [entries, selectedClass, storageKey, currentUser]);
 
   // Ensure navigation between subjects and chapters starts at top 0
   useEffect(() => {

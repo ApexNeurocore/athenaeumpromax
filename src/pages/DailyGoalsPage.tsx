@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ColorTokens, AcademicClass } from '../types/theme';
 import { CLASS_9_SYLLABUS, SyllabusSubject } from '../data/class9Syllabus';
 import { CLASS_11_SYLLABUS } from '../data/class11Syllabus';
+import { useAuth } from '../contexts/AuthContext';
+import { fetchCloudDailyGoals, saveCloudDailyGoals, subscribeToCloudDailyGoals } from '../services/cloudSync';
 import {
   ArrowLeft,
   Check,
@@ -91,6 +93,7 @@ export const DailyGoalsPage: React.FC<DailyGoalsPageProps> = ({
   }, [activeSyllabus, selectedSubjectId]);
 
   const storageKey = selectedClass === '11' ? 'athenaeum_daily_planning_goals_11' : 'athenaeum_daily_planning_goals_9';
+  const { currentUser } = useAuth();
 
   // Daily goals state (empty by default, strictly user-selected)
   const [goals, setGoals] = useState<GoalItem[]>(() => {
@@ -103,24 +106,72 @@ export const DailyGoalsPage: React.FC<DailyGoalsPageProps> = ({
     return [];
   });
 
-  // Reload when switching selectedClass
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        setGoals(JSON.parse(saved));
-        return;
-      }
-      setGoals([]);
-    } catch {
-      setGoals([]);
-    }
-  }, [selectedClass, storageKey]);
+  const isInitialLoaded = useRef(false);
 
-  // Persist daily goals
+  // Reload when switching selectedClass or logging in
   useEffect(() => {
-    localStorage.setItem(storageKey, JSON.stringify(goals));
-  }, [goals, storageKey]);
+    isInitialLoaded.current = false;
+    const loadGoals = async () => {
+      let currentLocal: GoalItem[] = [];
+      try {
+        const saved = localStorage.getItem(storageKey);
+        if (saved) currentLocal = JSON.parse(saved);
+      } catch {
+        currentLocal = [];
+      }
+
+      if (currentUser) {
+        const cloudData = await fetchCloudDailyGoals(currentUser.uid, selectedClass);
+        if (cloudData && cloudData.length > 0) {
+          // Merge by goal id
+          const idMap = new Map<string, GoalItem>();
+          cloudData.forEach((item) => idMap.set(item.id, item));
+          currentLocal.forEach((item) => {
+            if (!idMap.has(item.id)) idMap.set(item.id, item);
+          });
+          const merged = Array.from(idMap.values());
+          setGoals(merged);
+          localStorage.setItem(storageKey, JSON.stringify(merged));
+          setTimeout(() => { isInitialLoaded.current = true; }, 100);
+          return;
+        } else if (currentLocal.length > 0) {
+          await saveCloudDailyGoals(currentUser.uid, selectedClass, currentLocal);
+        }
+      }
+
+      setGoals(currentLocal);
+      setTimeout(() => { isInitialLoaded.current = true; }, 100);
+    };
+
+    loadGoals();
+  }, [selectedClass, storageKey, currentUser]);
+
+  // Real-time listener for Daily Goals / Rhythm updates from other devices (Event-driven, ZERO polling)
+  useEffect(() => {
+    if (!currentUser) return;
+    const unsubscribe = subscribeToCloudDailyGoals(currentUser.uid, selectedClass, (cloudGoals) => {
+      setGoals(cloudGoals);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(cloudGoals));
+      } catch (err) {
+        console.error('Failed to sync cloud daily goals to local storage', err);
+      }
+    });
+    return () => unsubscribe();
+  }, [currentUser, selectedClass, storageKey]);
+
+  // Persist daily goals to localStorage & Cloud Firestore (only upon actual changes)
+  useEffect(() => {
+    if (!isInitialLoaded.current) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(goals));
+      if (currentUser) {
+        saveCloudDailyGoals(currentUser.uid, selectedClass, goals);
+      }
+    } catch (e) {
+      console.error('Failed to persist daily goals', e);
+    }
+  }, [goals, storageKey, selectedClass, currentUser]);
 
   // Add new Goal
   const handleAddGoal = (e: React.FormEvent) => {

@@ -32,6 +32,7 @@ interface SyllabusHubPageProps {
   syllabus: SyllabusSubject[];
   progressStyle: ProgressBarStyle;
   selectedClass?: AcademicClass;
+  userName?: string;
   onCompleteStage: (subjectId: string, chapterId: string, stageId: string) => void;
   onReopenStage: (subjectId: string, chapterId: string, stageId: string) => void;
   onBack: () => void;
@@ -52,6 +53,7 @@ export const SyllabusHubPage: React.FC<SyllabusHubPageProps> = ({
   syllabus,
   progressStyle,
   selectedClass = '9',
+  userName,
   onCompleteStage,
   onReopenStage,
   onBack,
@@ -131,7 +133,7 @@ export const SyllabusHubPage: React.FC<SyllabusHubPageProps> = ({
       chapterTitle: chapter.title,
       stageId: stage.id,
       stageName: stage.name,
-      phrase: getRandomFunnyPhrase(),
+      phrase: getRandomFunnyPhrase(userName),
     });
   };
 
