@@ -1,27 +1,34 @@
 import React, { useState, useEffect } from 'react';
-import { ColorTokens, ThemeMode, ThemePalette, ProgressBarStyle, AcademicClass } from '../types/theme';
+import { ColorTokens, ThemeMode, ThemePalette, ProgressBarStyle, AcademicClass, Class11Stream } from '../types/theme';
 import { PALETTES } from '../theme/themeConfig';
 import { ProgressVisualizer } from '../components/ProgressVisualizer';
 import { AvatarIcon } from '../components/AvatarIcon';
 import { AvatarPickerModal } from '../components/AvatarPickerModal';
 import { getAvatarById } from '../data/avatars';
+import { useBackStep } from '../contexts/BackNavigationContext';
+import { PWAInstallButton } from '../components/PWAInstallButton';
+import {
+  CLASS_11_HINDI_BOOKS,
+  DEFAULT_CLASS_11_HINDI_BOOKS,
+  Class11HindiBooksMap,
+  Class11HindiCourseId,
+  toggleSubjectSelection,
+  toggleHindiBookSelection,
+  getClass11SubjectIdsForStream,
+  getClass11SubjectOptionsForStream,
+} from '../utils/class11Subjects';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
   Moon,
   Sun,
   Check,
-  Settings,
   Sparkles,
   Star,
   CircleDot,
   LayoutGrid,
   Minus,
   Palette,
-  ShieldCheck,
-  HardDrive,
-  Heart,
-  CloudOff,
   GraduationCap,
   BookOpen,
   Atom,
@@ -41,6 +48,12 @@ interface SettingsPageProps {
   setProgressStyle: (style: ProgressBarStyle) => void;
   selectedClass: AcademicClass;
   setSelectedClass: (cls: AcademicClass) => void;
+  class11Stream?: Class11Stream;
+  class11Subjects?: string[] | null;
+  class11HindiBooks?: Class11HindiBooksMap;
+  onUpdateClass11Subjects?: (subjects: string[]) => void;
+  onUpdateClass11HindiBooks?: (books: Class11HindiBooksMap) => void;
+  onOpenClass11StreamSetup?: () => void;
   userName: string;
   setUserName: (name: string) => void;
   userAvatarId: string;
@@ -58,17 +71,39 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   setProgressStyle,
   selectedClass,
   setSelectedClass,
+  class11Stream = 'science',
+  class11Subjects = null,
+  class11HindiBooks = DEFAULT_CLASS_11_HINDI_BOOKS,
+  onUpdateClass11Subjects,
+  onUpdateClass11HindiBooks,
+  onOpenClass11StreamSetup,
   userName,
   setUserName,
   userAvatarId,
   setUserAvatarId,
   onBack,
 }) => {
-  const [timerDuration, setTimerDuration] = useState('25');
   const [demoPercentage, setDemoPercentage] = useState(72);
   const [nameInput, setNameInput] = useState(userName);
   const [showSavedFeedback, setShowSavedFeedback] = useState(false);
   const [isAvatarPickerOpen, setIsAvatarPickerOpen] = useState(false);
+  const [subjectNotice, setSubjectNotice] = useState<string | null>(null);
+  const [bookNotice, setBookNotice] = useState<Record<string, string | null>>({});
+
+  const streamSubjectIds = getClass11SubjectIdsForStream(class11Stream);
+  const streamSubjectOptions = getClass11SubjectOptionsForStream(class11Stream);
+  const streamLabel =
+    class11Stream === 'commerce'
+      ? 'Commerce'
+      : class11Stream === 'science'
+      ? 'Science'
+      : 'Humanities';
+
+  const effectiveClass11Subjects = (() => {
+    if (!class11Subjects || class11Subjects.length === 0) return streamSubjectIds;
+    const validForStream = streamSubjectIds.filter((id) => class11Subjects.includes(id));
+    return validForStream.length > 0 ? validForStream : streamSubjectIds;
+  })();
 
   // Synchronize input when userName updates from cloud or login
   useEffect(() => {
@@ -81,13 +116,54 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   const handleClassCardClick = (targetClass: AcademicClass) => {
     if (targetClass === selectedClass) return;
+    if (targetClass === '11' && onOpenClass11StreamSetup) {
+      onOpenClass11StreamSetup();
+      return;
+    }
     setPendingClassChange(targetClass);
+  };
+
+  const handleToggleTrackedSubject = (subjectId: string) => {
+    if (!onUpdateClass11Subjects) return;
+    const next = toggleSubjectSelection(effectiveClass11Subjects, subjectId, class11Stream);
+    if (next.length === 0) {
+      setSubjectNotice('Keep at least 1 subject selected to track your progress.');
+      return;
+    }
+    setSubjectNotice(null);
+    onUpdateClass11Subjects(next);
+  };
+
+  const handleToggleHindiBook = (courseId: Class11HindiCourseId, bookId: string) => {
+    if (!onUpdateClass11HindiBooks) return;
+    const next = toggleHindiBookSelection(class11HindiBooks, courseId, bookId);
+    if (!next) {
+      setBookNotice((prev) => ({
+        ...prev,
+        [courseId]: 'Keep at least 1 book selected, or uncheck this Hindi course above.',
+      }));
+      return;
+    }
+    setBookNotice((prev) => ({ ...prev, [courseId]: null }));
+    onUpdateClass11HindiBooks(next);
   };
 
   const handleCancelClassSwitch = () => {
     if (isRelaunching) return;
     setPendingClassChange(null);
   };
+
+  useBackStep(
+    isAvatarPickerOpen ? 'settings-avatar-picker' : null,
+    () => setIsAvatarPickerOpen(false),
+    'avatar'
+  );
+
+  useBackStep(
+    pendingClassChange ? `settings-class-confirm:${pendingClassChange}` : null,
+    handleCancelClassSwitch,
+    'switch-class'
+  );
 
   const handleConfirmClassSwitch = () => {
     if (!pendingClassChange) return;
@@ -236,7 +312,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             Theme & Study Preferences
           </h2>
           <p className="text-xs sm:text-sm font-body mt-1" style={{ color: tokens.textSecondary }}>
-            Update your name, switch between Class 9th and Class 11th, customize themes, and view data storage details.
+            Update your name, switch between Class 9th and Class 11th, manage subjects, and customize themes.
           </p>
         </div>
 
@@ -416,7 +492,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 </div>
 
                 <p className="text-xs leading-relaxed" style={{ color: tokens.textSecondary }}>
-                  Higher scholarship workspace: Physics, Chemistry, Mathematics, Biology, English Core & Computer Science (Python).
+                  Higher scholarship workspace: Physics, Chemistry, Mathematics, Biology, English, Hindi Core / Elective &amp; Computer Science (Python).
                 </p>
               </div>
 
@@ -431,6 +507,148 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </span>
             </div>
           </div>
+
+          {/* Class 11 Stream & Tracked Subjects Manager */}
+          {selectedClass === '11' && (
+            <div
+              className="mt-4 pt-4 border-t space-y-3"
+              style={{ borderColor: tokens.borderSubtle }}
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <span
+                    className="text-[11px] font-mono uppercase tracking-wider font-bold block"
+                    style={{ color: tokens.accentPrimary }}
+                  >
+                    Stream: {streamLabel} · {effectiveClass11Subjects.length} of {streamSubjectIds.length} Subjects Active
+                  </span>
+                  <p className="text-xs mt-0.5" style={{ color: tokens.textSecondary }}>
+                    Toggle subjects below — only selected subjects appear in your Progress Tracker, To-Do, and Error Book.
+                  </p>
+                </div>
+
+                {onOpenClass11StreamSetup && (
+                  <button
+                    type="button"
+                    onClick={onOpenClass11StreamSetup}
+                    className="self-start sm:self-auto px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all hover:brightness-95 active:scale-95 shrink-0"
+                    style={{
+                      backgroundColor: tokens.surface,
+                      borderColor: tokens.borderStrong,
+                      color: tokens.accentPrimary,
+                    }}
+                  >
+                    Change Stream
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {streamSubjectOptions.map((sub) => {
+                  const isActive = effectiveClass11Subjects.includes(sub.id);
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => handleToggleTrackedSubject(sub.id)}
+                      aria-pressed={isActive}
+                      className="min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-all active:scale-95"
+                      style={{
+                        backgroundColor: isActive ? tokens.accentSoftBg : tokens.surface,
+                        borderColor: isActive ? tokens.accentPrimary : tokens.borderSubtle,
+                        color: isActive ? tokens.accentPrimary : tokens.textSecondary,
+                      }}
+                    >
+                      <span
+                        className="w-4 h-4 rounded border flex items-center justify-center shrink-0"
+                        style={{
+                          backgroundColor: isActive ? tokens.accentPrimary : 'transparent',
+                          borderColor: isActive ? tokens.accentPrimary : tokens.borderStrong,
+                        }}
+                      >
+                        {isActive && <Check className="w-2.5 h-2.5 text-white stroke-[3]" />}
+                      </span>
+                      <span>{sub.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {subjectNotice && (
+                <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                  {subjectNotice}
+                </p>
+              )}
+
+              {/* Per-Book Selectors for Active Hindi Courses (Core / Elective) */}
+              {(['hindi-core', 'hindi-elective'] as Class11HindiCourseId[])
+                .filter((courseId) => effectiveClass11Subjects.includes(courseId))
+                .map((courseId) => {
+                  const courseTitle = courseId === 'hindi-core' ? 'Hindi Core (Code 302)' : 'Hindi Elective (Code 002)';
+                  const books = CLASS_11_HINDI_BOOKS[courseId];
+                  const activeBooks = class11HindiBooks[courseId] || books.map((b) => b.id);
+                  return (
+                    <div
+                      key={courseId}
+                      className="p-3.5 rounded-xl border space-y-2.5"
+                      style={{
+                        backgroundColor: tokens.surface,
+                        borderColor: tokens.borderSubtle,
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span
+                          className="text-[11px] font-mono font-bold uppercase tracking-wider"
+                          style={{ color: tokens.accentPrimary }}
+                        >
+                          {courseTitle} Books
+                        </span>
+                        <span className="text-[11px] font-mono" style={{ color: tokens.textMuted }}>
+                          {activeBooks.length} of {books.length} Selected
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {books.map((book) => {
+                          const isBookActive = activeBooks.includes(book.id);
+                          return (
+                            <button
+                              key={book.id}
+                              type="button"
+                              onClick={() => handleToggleHindiBook(courseId, book.id)}
+                              aria-pressed={isBookActive}
+                              aria-label={`${courseTitle}: ${book.hindiTitle}`}
+                              className="min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-2 transition-all active:scale-95"
+                              style={{
+                                backgroundColor: isBookActive ? tokens.accentSoftBg : tokens.canvas,
+                                borderColor: isBookActive ? tokens.accentPrimary : tokens.borderSubtle,
+                                color: isBookActive ? tokens.accentPrimary : tokens.textSecondary,
+                              }}
+                            >
+                              <span
+                                className="w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0"
+                                style={{
+                                  backgroundColor: isBookActive ? tokens.accentPrimary : 'transparent',
+                                  borderColor: isBookActive ? tokens.accentPrimary : tokens.borderStrong,
+                                }}
+                              >
+                                {isBookActive && <Check className="w-2.5 h-2.5 text-white stroke-[3]" />}
+                              </span>
+                              <span>{book.hindiTitle}</span>
+                              <span className="text-[10px] font-mono opacity-75">({book.chapterCount} Ch)</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {bookNotice[courseId] && (
+                        <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                          {bookNotice[courseId]}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
+          )}
         </div>
 
         {/* 1. COLOR THEME PALETTE CHOOSER (Including Sakura Pink!) */}
@@ -667,37 +885,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </div>
         </div>
 
-        {/* 4. WHERE IS DATA SAVED? (Transparent Privacy Card) */}
-        <div
-          className="p-5 sm:p-6 rounded-2xl border space-y-3"
-          style={{
-            backgroundColor: tokens.canvas,
-            borderColor: tokens.borderStrong,
-          }}
-        >
-          <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider" style={{ color: tokens.accentPrimary }}>
-            <HardDrive className="w-4 h-4" />
-            <span>Data Storage & Offline Privacy</span>
-          </div>
-
-          <h4 className="text-base sm:text-lg font-serif font-bold" style={{ color: tokens.textPrimary }}>
-            Where is your study data saved?
-          </h4>
-
-          <div className="space-y-2 text-xs sm:text-sm leading-relaxed" style={{ color: tokens.textSecondary }}>
-            <p>
-              <strong>100% Local Device Storage (`localStorage`):</strong> All of your data &mdash; including completed syllabus stages, daily priority planning, custom theme, and progress bar choices &mdash; is saved <strong>directly on this device</strong> inside the browser.
-            </p>
-            <p>
-              ✨ <strong>Benefits of this setup:</strong>
-            </p>
-            <ul className="list-disc pl-5 space-y-1 text-xs">
-              <li><strong>Zero Cloud Tracking:</strong> Completely private; no personal data or student records are sent to external servers.</li>
-              <li><strong>Instant & Offline Ready:</strong> Works seamlessly even without an active internet connection.</li>
-              <li><strong>Permanent across reloads:</strong> Progress persists automatically whenever you open or refresh the page.</li>
-            </ul>
-          </div>
-        </div>
+        {/* 4. MOBILE APP INSTALLATION (PWA) */}
+        <PWAInstallButton tokens={tokens} variant="card" />
       </div>
 
       {/* ACADEMIC CLASS SWITCH CONFIRMATION & RELAUNCH MODAL */}

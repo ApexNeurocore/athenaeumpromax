@@ -18,24 +18,38 @@ export const SplashLoader: React.FC<SplashLoaderProps> = ({ tokens, userName, on
   }, [onFinish]);
 
   useEffect(() => {
-    // 2-second smooth, continuous timer that never resets
-    const startTime = Date.now();
+    // 2-second smooth, continuous animation synced to display frames,
+    // backed by an authoritative finish timer so background/throttled tabs never stall.
+    const startTime = performance.now();
     const duration = 2000;
+    let rafId = 0;
+    let lastPct = -1;
 
-    const interval = setInterval(() => {
-      const elapsed = Date.now() - startTime;
+    const finishTimer = setTimeout(() => {
+      cancelAnimationFrame(rafId);
+      setProgress(100);
+      onFinishRef.current();
+    }, duration + 120);
+
+    const tick = (now: number) => {
+      const elapsed = Math.max(0, now - startTime);
       const pct = Math.min(100, Math.round((elapsed / duration) * 100));
-      setProgress(pct);
-
-      if (elapsed >= duration) {
-        clearInterval(interval);
-        setTimeout(() => {
-          onFinishRef.current();
-        }, 120);
+      if (pct !== lastPct) {
+        lastPct = pct;
+        setProgress(pct);
       }
-    }, 20);
 
-    return () => clearInterval(interval);
+      if (elapsed < duration) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      clearTimeout(finishTimer);
+    };
   }, []); // Run strictly once on mount
 
   return (

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ColorTokens } from '../types/theme';
-import { ArrowLeft, Wind, Heart, Sparkles } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { motion } from 'motion/react';
 
 interface BreathingResetPageProps {
@@ -8,31 +8,26 @@ interface BreathingResetPageProps {
   onBack: () => void;
 }
 
+type BreathState = { phase: 'Inhale' | 'Hold' | 'Exhale'; count: number };
+
 export const BreathingResetPage: React.FC<BreathingResetPageProps> = ({ tokens, onBack }) => {
-  const [phase, setPhase] = useState<'Inhale' | 'Hold' | 'Exhale'>('Inhale');
-  const [count, setCount] = useState(4);
+  const [{ phase, count }, setBreath] = useState<BreathState>({ phase: 'Inhale', count: 4 });
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setCount((c) => {
-        if (c <= 1) {
-          if (phase === 'Inhale') {
-            setPhase('Hold');
-            return 4;
-          } else if (phase === 'Hold') {
-            setPhase('Exhale');
-            return 6;
-          } else {
-            setPhase('Inhale');
-            return 4;
-          }
+      if (document.hidden) return;
+      setBreath((prev) => {
+        if (prev.count <= 1) {
+          if (prev.phase === 'Inhale') return { phase: 'Hold', count: 4 };
+          if (prev.phase === 'Hold') return { phase: 'Exhale', count: 6 };
+          return { phase: 'Inhale', count: 4 };
         }
-        return c - 1;
+        return { phase: prev.phase, count: prev.count - 1 };
       });
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [phase]);
+  }, []);
 
   return (
     <div className="max-w-xl mx-auto space-y-8 py-4 text-center">

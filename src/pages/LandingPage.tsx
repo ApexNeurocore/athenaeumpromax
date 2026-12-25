@@ -16,7 +16,8 @@ import {
   Heart,
   ChevronRight,
   BookmarkCheck,
-  GraduationCap
+  GraduationCap,
+  ClipboardCheck
 } from 'lucide-react';
 import { motion } from 'motion/react';
 
@@ -25,6 +26,7 @@ interface LandingPageProps {
   userName?: string;
   selectedClass: AcademicClass;
   userAvatarId?: string;
+  trackedSubjectSummary?: string;
   onSelectSection: (section: ActiveSection) => void;
 }
 
@@ -33,6 +35,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   userName,
   selectedClass,
   userAvatarId,
+  trackedSubjectSummary,
   onSelectSection,
 }) => {
   // Random motivational quote initialized on load
@@ -54,7 +57,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       description:
         selectedClass === '9'
           ? 'Track chapters and subtopics completion across Hindi, English, Maths, Science, SST & Computer.'
-          : 'Track chapters and stages completion across Physics, Chemistry, Maths, Biology, English & Computer Science.',
+          : `Track chapters and stages completion across ${trackedSubjectSummary || 'Physics, Chemistry, Maths, Biology, English & Computer Science'}.`,
       icon: <BarChart3 className="w-6 h-6" />,
       badge: 'Syllabus Hub',
       highlight: true,
@@ -65,10 +68,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       description:
         selectedClass === '9'
           ? 'Store weak questions, tricky formulas, and camera snaps of mistakes by chapter to master before exams.'
-          : 'Store weak questions, tricky derivations, and numerical slips by chapter across Physics, Chemistry, Maths, Biology, English, Hindi & CS.',
+          : `Store weak questions, tricky derivations, and numerical slips by chapter across ${trackedSubjectSummary || 'Physics, Chemistry, Maths, Biology, English, Hindi & CS'}.`,
       icon: <BookmarkCheck className="w-6 h-6" />,
       badge: selectedClass === '11' ? 'Class 11 Mistake Vault' : 'Mistake Vault',
       highlight: true,
+    },
+    {
+      id: 'test-series' as ActiveSection,
+      title: 'Timed Test Series',
+      description:
+        selectedClass === '9'
+          ? 'Attempt 48 curated 1-hour mock tests for Class 9 Maths (Ganita Manjari Part 1) with timing charts & formatted solutions. Other subjects coming soon.'
+          : 'Curated chapter-wise timed mock tests with detailed timing analysis and step-by-step solutions are coming soon for Class 11.',
+      icon: <ClipboardCheck className="w-6 h-6" />,
+      badge: selectedClass === '9' ? '48 Mock Tests' : 'Coming Soon',
+      highlight: selectedClass === '9',
     },
     {
       id: 'focus-timer' as ActiveSection,

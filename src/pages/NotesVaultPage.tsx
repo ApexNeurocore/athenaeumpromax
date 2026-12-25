@@ -1,5 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { ColorTokens, AcademicClass } from '../types/theme';
+import { useBackStep } from '../contexts/BackNavigationContext';
 import { MATHS_VAULT_CHAPTERS, MathChapterVault, MathItem } from '../data/mathsNotesVault';
 import { SCIENCE_VAULT_CHAPTERS, ScienceChapterVault, ScienceItem } from '../data/scienceNotesVault';
 import { ENGLISH_VAULT_CHAPTERS, EnglishChapterVault, EnglishCharacter } from '../data/englishNotesVault';
@@ -71,9 +72,18 @@ export const NotesVaultPage: React.FC<NotesVaultPageProps> = ({ tokens, selected
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Scroll positions to preserve exact place when user clicks "Back"
+  // Scroll positions & timeout refs (cleaned up on unmount)
   const subjectsScrollPos = useRef<number>(0);
   const chaptersScrollPos = useRef<number>(0);
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const openSubject = (subj: 'maths' | 'science' | 'english' | 'hindi' | 'sst') => {
     subjectsScrollPos.current = window.scrollY;
@@ -91,7 +101,8 @@ export const NotesVaultPage: React.FC<NotesVaultPageProps> = ({ tokens, selected
     setSelectedSubject(null);
     setSearchQuery('');
     const savedY = subjectsScrollPos.current;
-    setTimeout(() => {
+    if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
+    scrollTimerRef.current = setTimeout(() => {
       window.scrollTo({ top: savedY, left: 0, behavior: 'instant' });
     }, 25);
   };
@@ -126,10 +137,62 @@ export const NotesVaultPage: React.FC<NotesVaultPageProps> = ({ tokens, selected
     else if (subj === 'sst') setSelectedSstChapterId(null);
     setSearchQuery('');
     const savedY = chaptersScrollPos.current;
-    setTimeout(() => {
+    if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
+    scrollTimerRef.current = setTimeout(() => {
       window.scrollTo({ top: savedY, left: 0, behavior: 'instant' });
     }, 25);
   };
+
+  // Register multi-level back steps (Subject -> Chapter) for Class 9 and Class 11
+  const activeClass9ChapterId =
+    selectedSubject === 'maths'
+      ? selectedMathChapterId
+      : selectedSubject === 'science'
+      ? selectedScienceChapterId
+      : selectedSubject === 'english'
+      ? selectedEnglishChapterId
+      : selectedSubject === 'hindi'
+      ? selectedHindiChapterId
+      : selectedSubject === 'sst'
+      ? selectedSstChapterId
+      : null;
+
+  useBackStep(
+    selectedClass === '9' && selectedSubject ? `notes9-subject:${selectedSubject}` : null,
+    () => backToSubjects(),
+    selectedSubject || undefined
+  );
+
+  useBackStep(
+    selectedClass === '9' && selectedSubject && activeClass9ChapterId
+      ? `notes9-chapter:${selectedSubject}:${activeClass9ChapterId}`
+      : null,
+    () => {
+      if (selectedSubject) backToChapters(selectedSubject);
+    },
+    activeClass9ChapterId || undefined
+  );
+
+  useBackStep(
+    selectedClass === '11' && selectedClass11Subject ? `notes11-subject:${selectedClass11Subject}` : null,
+    () => {
+      setSelectedClass11Subject(null);
+      setSelectedClass11ChapterId(null);
+      setSearchQuery('');
+    },
+    selectedClass11Subject || undefined
+  );
+
+  useBackStep(
+    selectedClass === '11' && selectedClass11Subject && selectedClass11ChapterId
+      ? `notes11-chapter:${selectedClass11Subject}:${selectedClass11ChapterId}`
+      : null,
+    () => {
+      setSelectedClass11ChapterId(null);
+      setSearchQuery('');
+    },
+    selectedClass11ChapterId || undefined
+  );
 
   const subjectsList = [
     {
@@ -195,9 +258,10 @@ export const NotesVaultPage: React.FC<NotesVaultPageProps> = ({ tokens, selected
   ];
 
   const handleCopy = (id: string, text: string) => {
-    navigator.clipboard.writeText(text);
+    navigator.clipboard.writeText(text).catch(() => {});
     setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 1800);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopiedId(null), 1800);
   };
 
   // ==========================================

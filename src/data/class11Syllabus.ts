@@ -1,6 +1,7 @@
 import { SyllabusSubject } from './class9Syllabus';
+import { CLASS_11_COMMERCE_EXTRA_SYLLABUS } from './class11CommerceSyllabus';
 
-export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
+export const CLASS_11_SCIENCE_SYLLABUS: SyllabusSubject[] = [
   {
     id: 'physics',
     name: 'Physics',
@@ -618,7 +619,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 1,
         title: 'Hornbill (Prose): The Portrait of a Lady',
         stages: [
-          { id: 'eng-p1-theory', name: 'Theory', completed: false },
+          { id: 'eng-p1-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-p1-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -627,7 +628,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 2,
         title: 'Hornbill (Prose): We Are Not Afraid to Die if We All Can Be Together',
         stages: [
-          { id: 'eng-p2-theory', name: 'Theory', completed: false },
+          { id: 'eng-p2-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-p2-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -636,7 +637,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 3,
         title: 'Hornbill (Prose): Discovering Tut the Saga Continues',
         stages: [
-          { id: 'eng-p3-theory', name: 'Theory', completed: false },
+          { id: 'eng-p3-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-p3-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -645,7 +646,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 4,
         title: 'Hornbill (Prose): The Ailing Planet The Green Movement’s Role',
         stages: [
-          { id: 'eng-p4-theory', name: 'Theory', completed: false },
+          { id: 'eng-p4-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-p4-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -654,7 +655,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 5,
         title: 'Hornbill (Prose): The Adventure',
         stages: [
-          { id: 'eng-p5-theory', name: 'Theory', completed: false },
+          { id: 'eng-p5-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-p5-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -663,7 +664,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 6,
         title: 'Hornbill (Prose): Silk Road',
         stages: [
-          { id: 'eng-p6-theory', name: 'Theory', completed: false },
+          { id: 'eng-p6-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-p6-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -674,7 +675,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 7,
         title: 'Hornbill (Poem): A Photograph',
         stages: [
-          { id: 'eng-pm1-theory', name: 'Theory', completed: false },
+          { id: 'eng-pm1-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-pm1-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -683,7 +684,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 8,
         title: 'Hornbill (Poem): The Laburnum Top',
         stages: [
-          { id: 'eng-pm2-theory', name: 'Theory', completed: false },
+          { id: 'eng-pm2-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-pm2-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -692,7 +693,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 9,
         title: 'Hornbill (Poem): The Voice of the Rain',
         stages: [
-          { id: 'eng-pm3-theory', name: 'Theory', completed: false },
+          { id: 'eng-pm3-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-pm3-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -701,7 +702,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 10,
         title: 'Hornbill (Poem): Childhood',
         stages: [
-          { id: 'eng-pm4-theory', name: 'Theory', completed: false },
+          { id: 'eng-pm4-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-pm4-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -710,7 +711,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 11,
         title: 'Hornbill (Poem): Father to Son',
         stages: [
-          { id: 'eng-pm5-theory', name: 'Theory', completed: false },
+          { id: 'eng-pm5-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-pm5-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -721,7 +722,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 12,
         title: 'Hornbill (Writing Skills): Note Making',
         stages: [
-          { id: 'eng-w1-theory', name: 'Theory', completed: false },
+          { id: 'eng-w1-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-w1-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -730,7 +731,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 13,
         title: 'Hornbill (Writing Skills): Summarising',
         stages: [
-          { id: 'eng-w2-theory', name: 'Theory', completed: false },
+          { id: 'eng-w2-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-w2-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -739,7 +740,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 14,
         title: 'Hornbill (Writing Skills): Subtitling',
         stages: [
-          { id: 'eng-w3-theory', name: 'Theory', completed: false },
+          { id: 'eng-w3-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-w3-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -748,7 +749,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 15,
         title: 'Hornbill (Writing Skills): Essay Writing',
         stages: [
-          { id: 'eng-w4-theory', name: 'Theory', completed: false },
+          { id: 'eng-w4-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-w4-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -757,7 +758,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 16,
         title: 'Hornbill (Writing Skills): Letter Writing',
         stages: [
-          { id: 'eng-w5-theory', name: 'Theory', completed: false },
+          { id: 'eng-w5-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-w5-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -766,7 +767,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 17,
         title: 'Hornbill (Writing Skills): Creative Writing',
         stages: [
-          { id: 'eng-w6-theory', name: 'Theory', completed: false },
+          { id: 'eng-w6-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-w6-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -777,7 +778,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 18,
         title: 'Snapshots: The Summer of the Beautiful White Horse',
         stages: [
-          { id: 'eng-s1-theory', name: 'Theory', completed: false },
+          { id: 'eng-s1-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-s1-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -786,7 +787,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 19,
         title: 'Snapshots: The Address',
         stages: [
-          { id: 'eng-s2-theory', name: 'Theory', completed: false },
+          { id: 'eng-s2-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-s2-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -795,7 +796,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 20,
         title: 'Snapshots: Mother’s Day',
         stages: [
-          { id: 'eng-s3-theory', name: 'Theory', completed: false },
+          { id: 'eng-s3-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-s3-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -804,7 +805,7 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 21,
         title: 'Snapshots: Birth',
         stages: [
-          { id: 'eng-s4-theory', name: 'Theory', completed: false },
+          { id: 'eng-s4-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-s4-exercise', name: 'Exercise', completed: false },
         ],
       },
@@ -813,231 +814,753 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
         number: 22,
         title: 'Snapshots: The Tale of Melon City',
         stages: [
-          { id: 'eng-s5-theory', name: 'Theory', completed: false },
+          { id: 'eng-s5-theory', name: 'Read Chapter', completed: false },
           { id: 'eng-s5-exercise', name: 'Exercise', completed: false },
         ],
       },
     ],
   },
   {
-    id: 'hindi',
-    name: 'Hindi',
-    shortCode: 'HIN',
+    id: 'hindi-core',
+    name: 'Hindi Core',
+    shortCode: 'HIN-C',
+    hindiName: 'हिंदी आधार · कोड 302',
     chapters: [
-      {
-        id: 'hin-ch-1',
-        number: 1,
-        title: 'आरोह: नमक का दारोगा (प्रेमचंद)',
-        stages: [
-          { id: 'hin1-theory', name: 'Theory', completed: false },
-          { id: 'hin1-exercise', name: 'Exercise', completed: false },
-        ],
-      },
-      {
-        id: 'hin-ch-2',
-        number: 2,
-        title: 'आरोह: मियाँ नसीरुद्दीन (कृष्णा सोबती)',
-        stages: [
-          { id: 'hin2-theory', name: 'Theory', completed: false },
-          { id: 'hin2-exercise', name: 'Exercise', completed: false },
-        ],
-      },
-      {
-        id: 'hin-ch-3',
-        number: 3,
-        title: 'आरोह: अपू के साथ ढाई साल (सत्यजित राय)',
-        stages: [
-          { id: 'hin3-theory', name: 'Theory', completed: false },
-          { id: 'hin3-exercise', name: 'Exercise', completed: false },
-        ],
-      },
-      {
-        id: 'hin-ch-4',
-        number: 4,
-        title: 'आरोह: विदाई-संभाषण (बालमुकुंद गुप्त)',
-        stages: [
-          { id: 'hin4-theory', name: 'Theory', completed: false },
-          { id: 'hin4-exercise', name: 'Exercise', completed: false },
-        ],
-      },
-      {
-        id: 'hin-ch-5',
-        number: 5,
-        title: 'आरोह: गलता लोहा (शेखर जोशी)',
-        stages: [
-          { id: 'hin5-theory', name: 'Theory', completed: false },
-          { id: 'hin5-exercise', name: 'Exercise', completed: false },
-        ],
-      },
-      {
-        id: 'hin-ch-6',
-        number: 6,
-        title: 'आरोह: स्पीति में बारिश (कृष्णनाथ)',
-        stages: [
-          { id: 'hin6-theory', name: 'Theory', completed: false },
-          { id: 'hin6-exercise', name: 'Exercise', completed: false },
-        ],
-      },
-      {
-        id: 'hin-ch-7',
-        number: 7,
-        title: 'आरोह: रजनी (मन्नू भंडारी)',
-        stages: [
-          { id: 'hin7-theory', name: 'Theory', completed: false },
-          { id: 'hin7-exercise', name: 'Exercise', completed: false },
-        ],
-      },
-      {
-        id: 'hin-ch-8',
-        number: 8,
-        title: 'आरोह: जामुन का पेड़ (कृष्णचंदर)',
-        stages: [
-          { id: 'hin8-theory', name: 'Theory', completed: false },
-          { id: 'hin8-exercise', name: 'Exercise', completed: false },
-        ],
-      },
-      {
-        id: 'hin-ch-9',
-        number: 9,
-        title: 'आरोह: भारत माता (जवाहरलाल नेहरू)',
-        stages: [
-          { id: 'hin9-theory', name: 'Theory', completed: false },
-          { id: 'hin9-exercise', name: 'Exercise', completed: false },
-        ],
-      },
-      {
-        id: 'hin-ch-10',
-        number: 10,
-        title: 'आरोह: आत्मा का ताप (सैयद हैदर रज़ा)',
-        stages: [
-          { id: 'hin10-theory', name: 'Theory', completed: false },
-          { id: 'hin10-exercise', name: 'Exercise', completed: false },
-        ],
-      },
+      // --- पुस्तक 1: आरोह, भाग–1 (काव्य-खंड) ---
       {
         id: 'hin-ch-11',
-        number: 11,
-        title: 'आरोह (काव्य): कबीर के पद',
+        number: 1,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (काव्य-खंड): कबीर — संतों देखत जग बौराना; अरे इन दोउन राह न पाई',
         stages: [
-          { id: 'hin11-theory', name: 'Theory', completed: false },
+          { id: 'hin11-theory', name: 'Read Chapter', completed: false },
           { id: 'hin11-exercise', name: 'Exercise', completed: false },
         ],
       },
       {
         id: 'hin-ch-12',
-        number: 12,
-        title: 'आरोह (काव्य): मीरा के पद',
+        number: 2,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (काव्य-खंड): मीरा — मेरे तो गिरधर गोपाल, दूसरो न कोई; पग घुँघरू बाँधि मीरा नाची',
         stages: [
-          { id: 'hin12-theory', name: 'Theory', completed: false },
+          { id: 'hin12-theory', name: 'Read Chapter', completed: false },
           { id: 'hin12-exercise', name: 'Exercise', completed: false },
         ],
       },
       {
         id: 'hin-ch-13',
-        number: 13,
-        title: 'आरोह (काव्य): पथिक (रामनरेश त्रिपाठी)',
+        number: 3,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (काव्य-खंड): रामनरेश त्रिपाठी — पथिक',
         stages: [
-          { id: 'hin13-theory', name: 'Theory', completed: false },
+          { id: 'hin13-theory', name: 'Read Chapter', completed: false },
           { id: 'hin13-exercise', name: 'Exercise', completed: false },
         ],
       },
       {
         id: 'hin-ch-14',
-        number: 14,
-        title: 'आरोह (काव्य): वे आँखें (सुमित्रानंदन पंत)',
+        number: 4,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (काव्य-खंड): सुमित्रानंदन पंत — वे आँखें',
         stages: [
-          { id: 'hin14-theory', name: 'Theory', completed: false },
+          { id: 'hin14-theory', name: 'Read Chapter', completed: false },
           { id: 'hin14-exercise', name: 'Exercise', completed: false },
         ],
       },
       {
         id: 'hin-ch-15',
-        number: 15,
-        title: 'आरोह (काव्य): घर की याद (भवानी प्रसाद मिश्र)',
+        number: 5,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (काव्य-खंड): भवानी प्रसाद मिश्र — घर की याद',
         stages: [
-          { id: 'hin15-theory', name: 'Theory', completed: false },
+          { id: 'hin15-theory', name: 'Read Chapter', completed: false },
           { id: 'hin15-exercise', name: 'Exercise', completed: false },
         ],
       },
       {
         id: 'hin-ch-16',
-        number: 16,
-        title: 'आरोह (काव्य): चंपा काले-काले अच्छर नहीं चीन्हती (त्रिलोचन)',
+        number: 6,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (काव्य-खंड): त्रिलोचन — चंपा काले-काले अच्छर नहीं चीन्हती',
         stages: [
-          { id: 'hin16-theory', name: 'Theory', completed: false },
+          { id: 'hin16-theory', name: 'Read Chapter', completed: false },
           { id: 'hin16-exercise', name: 'Exercise', completed: false },
         ],
       },
       {
         id: 'hin-ch-17',
-        number: 17,
-        title: 'आरोह (काव्य): गजल (दुष्यंत कुमार)',
+        number: 7,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (काव्य-खंड): दुष्यंत कुमार — ग़ज़ल',
         stages: [
-          { id: 'hin17-theory', name: 'Theory', completed: false },
+          { id: 'hin17-theory', name: 'Read Chapter', completed: false },
           { id: 'hin17-exercise', name: 'Exercise', completed: false },
         ],
       },
       {
         id: 'hin-ch-18',
-        number: 18,
-        title: 'आरोह (काव्य): हे भूख! मत मचल (अक्क महादेवी)',
+        number: 8,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (काव्य-खंड): अक्क महादेवी — जोगी मत जा, मत जा',
         stages: [
-          { id: 'hin18-theory', name: 'Theory', completed: false },
+          { id: 'hin18-theory', name: 'Read Chapter', completed: false },
           { id: 'hin18-exercise', name: 'Exercise', completed: false },
         ],
       },
       {
         id: 'hin-ch-19',
-        number: 19,
-        title: 'आरोह (काव्य): सबसे खतरनाक (पाश)',
+        number: 9,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (काव्य-खंड): अवतार सिंह पाश — सबसे ख़तरनाक',
         stages: [
-          { id: 'hin19-theory', name: 'Theory', completed: false },
+          { id: 'hin19-theory', name: 'Read Chapter', completed: false },
           { id: 'hin19-exercise', name: 'Exercise', completed: false },
         ],
       },
       {
         id: 'hin-ch-20',
-        number: 20,
-        title: 'आरोह (काव्य): आओ, मिलकर बचाएँ (निर्मला पुतुल)',
+        number: 10,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (काव्य-खंड): निर्मला पुतुल — आओ, मिलकर बचाएँ',
         stages: [
-          { id: 'hin20-theory', name: 'Theory', completed: false },
+          { id: 'hin20-theory', name: 'Read Chapter', completed: false },
           { id: 'hin20-exercise', name: 'Exercise', completed: false },
         ],
       },
+
+      // --- पुस्तक 1: आरोह, भाग–1 (गद्य-खंड) ---
+      {
+        id: 'hin-ch-1',
+        number: 11,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (गद्य-खंड): मुंशी प्रेमचंद — नमक का दारोगा',
+        stages: [
+          { id: 'hin1-theory', name: 'Read Chapter', completed: false },
+          { id: 'hin1-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hin-ch-2',
+        number: 12,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (गद्य-खंड): कृष्ण चंदर — मियाँ नसीरुद्दीन',
+        stages: [
+          { id: 'hin2-theory', name: 'Read Chapter', completed: false },
+          { id: 'hin2-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hin-ch-3',
+        number: 13,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (गद्य-खंड): सत्यजित राय — अपू के साथ ढाई साल',
+        stages: [
+          { id: 'hin3-theory', name: 'Read Chapter', completed: false },
+          { id: 'hin3-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hin-ch-4',
+        number: 14,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (गद्य-खंड): बालमुकुंद गुप्त — विदाई-संभाषण',
+        stages: [
+          { id: 'hin4-theory', name: 'Read Chapter', completed: false },
+          { id: 'hin4-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hin-ch-5',
+        number: 15,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (गद्य-खंड): शेखर जोशी — गलता लोहा',
+        stages: [
+          { id: 'hin5-theory', name: 'Read Chapter', completed: false },
+          { id: 'hin5-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hin-ch-6',
+        number: 16,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (गद्य-खंड): कृष्णनाथ — स्पीति में बारिश',
+        stages: [
+          { id: 'hin6-theory', name: 'Read Chapter', completed: false },
+          { id: 'hin6-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hin-ch-7',
+        number: 17,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (गद्य-खंड): मन्नू भंडारी — रजनी',
+        stages: [
+          { id: 'hin7-theory', name: 'Read Chapter', completed: false },
+          { id: 'hin7-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hin-ch-8',
+        number: 18,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (गद्य-खंड): शरद जोशी — जामुन का पेड़',
+        stages: [
+          { id: 'hin8-theory', name: 'Read Chapter', completed: false },
+          { id: 'hin8-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hin-ch-9',
+        number: 19,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (गद्य-खंड): जवाहरलाल नेहरू — भारत माता',
+        stages: [
+          { id: 'hin9-theory', name: 'Read Chapter', completed: false },
+          { id: 'hin9-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hin-ch-10',
+        number: 20,
+        bookId: 'aroh-1',
+        bookName: 'आरोह, भाग–1',
+        title: 'आरोह (गद्य-खंड): सैयद हैदर रज़ा — आत्मा का ताप',
+        stages: [
+          { id: 'hin10-theory', name: 'Read Chapter', completed: false },
+          { id: 'hin10-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+
+      // --- पुस्तक 2: वितान, भाग–1 ---
       {
         id: 'hin-ch-21',
         number: 21,
-        title: 'वितान: भारतीय गायिकाओं में बेजोड़ : लता मंगेशकर (कुमार गंधर्व)',
+        bookId: 'vitan-1',
+        bookName: 'वितान, भाग–1',
+        title: 'वितान, भाग–1: कुमार गंधर्व — भारतीय गायिकाओं में बेजोड़: लता मंगेशकर',
         stages: [
-          { id: 'hin21-theory', name: 'Theory', completed: false },
+          { id: 'hin21-theory', name: 'Read Chapter', completed: false },
           { id: 'hin21-exercise', name: 'Exercise', completed: false },
         ],
       },
       {
         id: 'hin-ch-22',
         number: 22,
-        title: 'वितान: राजस्थान की रजत बूँदें (अनुपम मिश्र)',
+        bookId: 'vitan-1',
+        bookName: 'वितान, भाग–1',
+        title: 'वितान, भाग–1: अनुपम मिश्र — राजस्थान की रजत बूँदें',
         stages: [
-          { id: 'hin22-theory', name: 'Theory', completed: false },
+          { id: 'hin22-theory', name: 'Read Chapter', completed: false },
           { id: 'hin22-exercise', name: 'Exercise', completed: false },
         ],
       },
       {
         id: 'hin-ch-23',
         number: 23,
-        title: 'वितान: आलो-आँधारि (बेबी हालदार)',
+        bookId: 'vitan-1',
+        bookName: 'वितान, भाग–1',
+        title: 'वितान, भाग–1: बेबी हालदार — आलो-आँधारि (अँधेरे का उजाला)',
         stages: [
-          { id: 'hin23-theory', name: 'Theory', completed: false },
+          { id: 'hin23-theory', name: 'Read Chapter', completed: false },
           { id: 'hin23-exercise', name: 'Exercise', completed: false },
         ],
       },
       {
         id: 'hin-ch-24',
         number: 24,
-        title: 'वितान: भारतीय कलाएँ',
+        bookId: 'vitan-1',
+        bookName: 'वितान, भाग–1',
+        title: 'वितान, भाग–1: भारतीय कलाएँ',
         stages: [
-          { id: 'hin24-theory', name: 'Theory', completed: false },
+          { id: 'hin24-theory', name: 'Read Chapter', completed: false },
           { id: 'hin24-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+
+      // --- पुस्तक 3: अभिव्यक्ति और माध्यम ---
+      {
+        id: 'hcore-am-ch-1',
+        number: 25,
+        bookId: 'abhivyakti-core',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम (इकाई 1): 1. जनसंचार माध्यम',
+        stages: [
+          { id: 'hcore-am1-read', name: 'Read Chapter', completed: false },
+          { id: 'hcore-am1-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hcore-am-ch-2',
+        number: 26,
+        bookId: 'abhivyakti-core',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम (इकाई 1): 2. पत्रकारिता के विविध आयाम',
+        stages: [
+          { id: 'hcore-am2-read', name: 'Read Chapter', completed: false },
+          { id: 'hcore-am2-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hcore-am-ch-3',
+        number: 27,
+        bookId: 'abhivyakti-core',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम (इकाई 1): 3. विभिन्न माध्यमों के लिए लेखन',
+        stages: [
+          { id: 'hcore-am3-read', name: 'Read Chapter', completed: false },
+          { id: 'hcore-am3-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hcore-am-ch-4',
+        number: 28,
+        bookId: 'abhivyakti-core',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम (इकाई 1): 4. पत्रकारीय लेखन के विभिन्न रूप और लेखन प्रक्रिया',
+        stages: [
+          { id: 'hcore-am4-read', name: 'Read Chapter', completed: false },
+          { id: 'hcore-am4-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hcore-am-ch-5',
+        number: 29,
+        bookId: 'abhivyakti-core',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम (इकाई 1): 5. विशेष लेखन—स्वरूप और प्रकार',
+        stages: [
+          { id: 'hcore-am5-read', name: 'Read Chapter', completed: false },
+          { id: 'hcore-am5-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hcore-am-ch-6',
+        number: 30,
+        bookId: 'abhivyakti-core',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम (इकाई 2): 6. कैसे बनती है कविता',
+        stages: [
+          { id: 'hcore-am6-read', name: 'Read Chapter', completed: false },
+          { id: 'hcore-am6-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hcore-am-ch-7',
+        number: 31,
+        bookId: 'abhivyakti-core',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम (इकाई 2): 7. नाटक लिखने का व्याकरण',
+        stages: [
+          { id: 'hcore-am7-read', name: 'Read Chapter', completed: false },
+          { id: 'hcore-am7-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hcore-am-ch-8',
+        number: 32,
+        bookId: 'abhivyakti-core',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम (इकाई 2): 8. कैसे लिखें कहानी',
+        stages: [
+          { id: 'hcore-am8-read', name: 'Read Chapter', completed: false },
+          { id: 'hcore-am8-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hcore-am-ch-9',
+        number: 33,
+        bookId: 'abhivyakti-core',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम (इकाई 2): 9. डायरी लिखने की कला',
+        stages: [
+          { id: 'hcore-am9-read', name: 'Read Chapter', completed: false },
+          { id: 'hcore-am9-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hcore-am-ch-10',
+        number: 34,
+        bookId: 'abhivyakti-core',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम (इकाई 2): 10. कथा-पटकथा',
+        stages: [
+          { id: 'hcore-am10-read', name: 'Read Chapter', completed: false },
+          { id: 'hcore-am10-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hcore-am-ch-11',
+        number: 35,
+        bookId: 'abhivyakti-core',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम (इकाई 2): 11. कैसे करें कहानी का नाट्य रूपांतरण',
+        stages: [
+          { id: 'hcore-am11-read', name: 'Read Chapter', completed: false },
+          { id: 'hcore-am11-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hcore-am-ch-12',
+        number: 36,
+        bookId: 'abhivyakti-core',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम (इकाई 2): 12. कैसे बनता है रेडियो नाटक',
+        stages: [
+          { id: 'hcore-am12-read', name: 'Read Chapter', completed: false },
+          { id: 'hcore-am12-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hcore-am-ch-13',
+        number: 37,
+        bookId: 'abhivyakti-core',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम (इकाई 2): 13. नए और अप्रत्याशित विषयों पर लेखन',
+        stages: [
+          { id: 'hcore-am13-read', name: 'Read Chapter', completed: false },
+          { id: 'hcore-am13-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hcore-am-ch-14',
+        number: 38,
+        bookId: 'abhivyakti-core',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम (इकाई 3): 14. कार्यालयी लेखन और प्रक्रिया',
+        stages: [
+          { id: 'hcore-am14-read', name: 'Read Chapter', completed: false },
+          { id: 'hcore-am14-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hcore-am-ch-15',
+        number: 39,
+        bookId: 'abhivyakti-core',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम (इकाई 3): 15. स्ववृत्त (बायोडेटा) लेखन और रोज़गार-संबंधी आवेदन-पत्र',
+        stages: [
+          { id: 'hcore-am15-read', name: 'Read Chapter', completed: false },
+          { id: 'hcore-am15-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'hcore-am-ch-16',
+        number: 40,
+        bookId: 'abhivyakti-core',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम (इकाई 3): 16. कोश—एक परिचय',
+        stages: [
+          { id: 'hcore-am16-read', name: 'Read Chapter', completed: false },
+          { id: 'hcore-am16-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'hindi-elective',
+    name: 'Hindi Elective',
+    shortCode: 'HIN-E',
+    hindiName: 'हिंदी ऐच्छिक · कोड 002',
+    chapters: [
+      // --- पुस्तक 4: अंतरा, भाग–1 (गद्य-खंड) ---
+      {
+        id: 'helec-antra-g1',
+        number: 1,
+        bookId: 'antra-1',
+        bookName: 'अंतरा, भाग–1',
+        title: 'अंतरा (गद्य-खंड): प्रेमचंद — ईदगाह',
+        stages: [
+          { id: 'helec-ag1-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-ag1-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-antra-g2',
+        number: 2,
+        bookId: 'antra-1',
+        bookName: 'अंतरा, भाग–1',
+        title: 'अंतरा (गद्य-खंड): अमरकांत — दोपहर का भोजन',
+        stages: [
+          { id: 'helec-ag2-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-ag2-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-antra-g3',
+        number: 3,
+        bookId: 'antra-1',
+        bookName: 'अंतरा, भाग–1',
+        title: 'अंतरा (गद्य-खंड): हरिशंकर परसाई — टार्च बेचनेवाले',
+        stages: [
+          { id: 'helec-ag3-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-ag3-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-antra-g4',
+        number: 4,
+        bookId: 'antra-1',
+        bookName: 'अंतरा, भाग–1',
+        title: 'अंतरा (गद्य-खंड): रांगेय राघव — गूँगे',
+        stages: [
+          { id: 'helec-ag4-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-ag4-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-antra-g5',
+        number: 5,
+        bookId: 'antra-1',
+        bookName: 'अंतरा, भाग–1',
+        title: 'अंतरा (गद्य-खंड): सुधा अरोड़ा — ज्योतिबा फुले',
+        stages: [
+          { id: 'helec-ag5-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-ag5-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-antra-g6',
+        number: 6,
+        bookId: 'antra-1',
+        bookName: 'अंतरा, भाग–1',
+        title: 'अंतरा (गद्य-खंड): ओमप्रकाश वाल्मीकि — खानाबदोश',
+        stages: [
+          { id: 'helec-ag6-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-ag6-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-antra-g7',
+        number: 7,
+        bookId: 'antra-1',
+        bookName: 'अंतरा, भाग–1',
+        title: 'अंतरा (गद्य-खंड): पांडेय बेचन शर्मा ‘उग्र’ — उसकी माँ',
+        stages: [
+          { id: 'helec-ag7-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-ag7-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-antra-g8',
+        number: 8,
+        bookId: 'antra-1',
+        bookName: 'अंतरा, भाग–1',
+        title: 'अंतरा (गद्य-खंड): भारतेंदु हरिश्चंद्र — भारतवर्ष की उन्नति कैसे हो सकती है?',
+        stages: [
+          { id: 'helec-ag8-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-ag8-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+
+      // --- पुस्तक 4: अंतरा, भाग–1 (काव्य-खंड) ---
+      {
+        id: 'helec-antra-k1',
+        number: 9,
+        bookId: 'antra-1',
+        bookName: 'अंतरा, भाग–1',
+        title: 'अंतरा (काव्य-खंड): कबीर — अरे इन दोहुन राह न पाई; बालम, आवो हमारे गेह रे',
+        stages: [
+          { id: 'helec-ak1-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-ak1-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-antra-k2',
+        number: 10,
+        bookId: 'antra-1',
+        bookName: 'अंतरा, भाग–1',
+        title: 'अंतरा (काव्य-खंड): सूरदास — खेलन में को काको गुसैयाँ; मुरली तऊ गोपालहिं भावति',
+        stages: [
+          { id: 'helec-ak2-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-ak2-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-antra-k3',
+        number: 11,
+        bookId: 'antra-1',
+        bookName: 'अंतरा, भाग–1',
+        title: 'अंतरा (काव्य-खंड): देव — हँसी की चोट; सपना; दरबार',
+        stages: [
+          { id: 'helec-ak3-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-ak3-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-antra-k4',
+        number: 12,
+        bookId: 'antra-1',
+        bookName: 'अंतरा, भाग–1',
+        title: 'अंतरा (काव्य-खंड): सुमित्रानंदन पंत — संध्या के बाद',
+        stages: [
+          { id: 'helec-ak4-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-ak4-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-antra-k5',
+        number: 13,
+        bookId: 'antra-1',
+        bookName: 'अंतरा, भाग–1',
+        title: 'अंतरा (काव्य-खंड): महादेवी वर्मा — जाग तुझको दूर जाना',
+        stages: [
+          { id: 'helec-ak5-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-ak5-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-antra-k6',
+        number: 14,
+        bookId: 'antra-1',
+        bookName: 'अंतरा, भाग–1',
+        title: 'अंतरा (काव्य-खंड): नागार्जुन — बादल को घिरते देखा है',
+        stages: [
+          { id: 'helec-ak6-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-ak6-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-antra-k7',
+        number: 15,
+        bookId: 'antra-1',
+        bookName: 'अंतरा, भाग–1',
+        title: 'अंतरा (काव्य-खंड): श्रीकांत वर्मा — हस्तक्षेप',
+        stages: [
+          { id: 'helec-ak7-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-ak7-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-antra-k8',
+        number: 16,
+        bookId: 'antra-1',
+        bookName: 'अंतरा, भाग–1',
+        title: 'अंतरा (काव्य-खंड): धूमिल — घर में वापसी',
+        stages: [
+          { id: 'helec-ak8-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-ak8-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+
+      // --- पुस्तक 5: अंतराल, भाग–1 ---
+      {
+        id: 'helec-antral-1',
+        number: 17,
+        bookId: 'antral-1',
+        bookName: 'अंतराल, भाग–1',
+        title: 'अंतराल, भाग–1: मक़बूल फ़िदा हुसैन — हुसैन की कहानी अपनी ज़बानी (बड़ौदा का बोर्डिंग स्कूल; रानीपुर बाज़ार)',
+        stages: [
+          { id: 'helec-antral1-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-antral1-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-antral-2',
+        number: 18,
+        bookId: 'antral-1',
+        bookName: 'अंतराल, भाग–1',
+        title: 'अंतराल, भाग–1: विष्णु प्रभाकर — आवारा मसीहा (दिशाहारा)',
+        stages: [
+          { id: 'helec-antral2-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-antral2-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+
+      // --- पुस्तक 6: अभिव्यक्ति और माध्यम (कक्षा 11 के लिए निर्धारित अध्याय) ---
+      {
+        id: 'helec-am-1',
+        number: 19,
+        bookId: 'abhivyakti-elective',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम: 1. जनसंचार माध्यम',
+        stages: [
+          { id: 'helec-am1-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-am1-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-am-2',
+        number: 20,
+        bookId: 'abhivyakti-elective',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम: 2. पत्रकारिता के विविध आयाम',
+        stages: [
+          { id: 'helec-am2-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-am2-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-am-9',
+        number: 21,
+        bookId: 'abhivyakti-elective',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम: 9. डायरी लिखने की कला',
+        stages: [
+          { id: 'helec-am9-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-am9-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-am-10',
+        number: 22,
+        bookId: 'abhivyakti-elective',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम: 10. कथा-पटकथा',
+        stages: [
+          { id: 'helec-am10-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-am10-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-am-14',
+        number: 23,
+        bookId: 'abhivyakti-elective',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम: 14. कार्यालयी लेखन और प्रक्रिया',
+        stages: [
+          { id: 'helec-am14-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-am14-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-am-15',
+        number: 24,
+        bookId: 'abhivyakti-elective',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम: 15. स्ववृत्त (बायोडेटा) लेखन और रोज़गार-संबंधी आवेदन-पत्र',
+        stages: [
+          { id: 'helec-am15-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-am15-exercise', name: 'Exercise', completed: false },
+        ],
+      },
+      {
+        id: 'helec-am-16',
+        number: 25,
+        bookId: 'abhivyakti-elective',
+        bookName: 'अभिव्यक्ति और माध्यम',
+        title: 'अभिव्यक्ति और माध्यम: 16. कोश—एक परिचय',
+        stages: [
+          { id: 'helec-am16-read', name: 'Read Chapter', completed: false },
+          { id: 'helec-am16-exercise', name: 'Exercise', completed: false },
         ],
       },
     ],
@@ -1148,4 +1671,9 @@ export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
       },
     ],
   },
+];
+
+export const CLASS_11_SYLLABUS: SyllabusSubject[] = [
+  ...CLASS_11_SCIENCE_SYLLABUS,
+  ...CLASS_11_COMMERCE_EXTRA_SYLLABUS,
 ];

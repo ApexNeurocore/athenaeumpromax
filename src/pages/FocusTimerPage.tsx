@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { ColorTokens } from '../types/theme';
-import { ArrowLeft, Play, Pause, RotateCcw, Volume2, VolumeX, Sparkles, PartyPopper, Coffee, BookOpen } from 'lucide-react';
+import { ArrowLeft, Play, Pause, RotateCcw, Volume2, VolumeX, PartyPopper, Coffee, BookOpen } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface FocusTimerPageProps {
@@ -16,11 +16,23 @@ export const FocusTimerPage: React.FC<FocusTimerPageProps> = ({ tokens, onBack }
   const [soundOn, setSoundOn] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
 
-  // Audio context ref for soothing chime
+  // Audio context & celebration timer refs (cleaned up on unmount)
   const audioContextRef = useRef<AudioContext | null>(null);
+  const celebrationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (celebrationTimerRef.current) {
+        clearTimeout(celebrationTimerRef.current);
+      }
+      if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+        audioContextRef.current.close().catch(() => {});
+      }
+    };
+  }, []);
 
   // Play beautiful, soothing Tibetan singing bowl chime / bell sound indication
-  const playSoothingChime = () => {
+  const playSoothingChime = useCallback(() => {
     try {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = audioContextRef.current || new AudioCtx();
@@ -56,55 +68,61 @@ export const FocusTimerPage: React.FC<FocusTimerPageProps> = ({ tokens, onBack }
     } catch {
       // Audio fallback silent fail
     }
-  };
+  }, []);
 
   // Trigger celebratory party popper animation
-  const triggerCelebration = () => {
+  const triggerCelebration = useCallback(() => {
     setShowCelebration(true);
     playSoothingChime();
-    setTimeout(() => {
+    if (celebrationTimerRef.current) {
+      clearTimeout(celebrationTimerRef.current);
+    }
+    celebrationTimerRef.current = setTimeout(() => {
       setShowCelebration(false);
     }, 4500);
-  };
+  }, [playSoothingChime]);
 
+  // Single steady 1s interval created ONLY when running (never torn down per tick)
   useEffect(() => {
-    let timer: NodeJS.Timeout | null = null;
-    if (isRunning && seconds > 0) {
-      timer = setInterval(() => setSeconds((s) => s - 1), 1000);
-    } else if (seconds === 0) {
-      setIsRunning(false);
+    if (!isRunning) return;
+    const timer = setInterval(() => {
+      setSeconds((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isRunning]);
 
-      if (timerMode === 'focus') {
-        // 25-minute focus session finished:
-        // 1. Trigger celebratory party popper animation & chime
-        triggerCelebration();
-        // 2. Automatically switch to 5-minute break
-        setTimerMode('break');
-        setSeconds(5 * 60);
-      } else {
-        // 5-minute break finished:
-        playSoothingChime();
-        setTimerMode('focus');
-        setSeconds(25 * 60);
-      }
+  // Handle countdown completion cleanly
+  useEffect(() => {
+    if (seconds !== 0) return;
+    setIsRunning(false);
+
+    if (timerMode === 'focus') {
+      triggerCelebration();
+      setTimerMode('break');
+      setSeconds(5 * 60);
+    } else {
+      playSoothingChime();
+      setTimerMode('focus');
+      setSeconds(25 * 60);
     }
-    return () => {
-      if (timer) clearInterval(timer);
-    };
-  }, [isRunning, seconds, timerMode]);
+  }, [seconds, timerMode, triggerCelebration, playSoothingChime]);
 
   const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
   const remainder = (seconds % 60).toString().padStart(2, '0');
 
-  // Generate particle popper confetti pieces
-  const confettiParticles = Array.from({ length: 36 }).map((_, i) => ({
-    id: i,
-    x: (Math.random() - 0.5) * 500,
-    y: (Math.random() - 0.7) * 450,
-    rot: Math.random() * 360,
-    color: ['#2D5A46', '#D4AF63', '#4E8A6D', '#E29578', '#83C5BE', '#FFB703', '#52B788'][i % 7],
-    size: Math.random() * 8 + 6,
-  }));
+  // Memoized particle popper confetti pieces (computed once on mount, never on every 1s tick)
+  const confettiParticles = useMemo(
+    () =>
+      Array.from({ length: 36 }, (_, i) => ({
+        id: i,
+        x: (Math.random() - 0.5) * 500,
+        y: (Math.random() - 0.7) * 450,
+        rot: Math.random() * 360,
+        color: ['#2D5A46', '#D4AF63', '#4E8A6D', '#E29578', '#83C5BE', '#FFB703', '#52B788'][i % 7],
+        size: Math.random() * 8 + 6,
+      })),
+    []
+  );
 
   return (
     <div className="max-w-2xl mx-auto space-y-8 py-4 relative">

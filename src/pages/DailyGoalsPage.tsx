@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { ColorTokens, AcademicClass } from '../types/theme';
 import { CLASS_9_SYLLABUS, SyllabusSubject } from '../data/class9Syllabus';
 import { CLASS_11_SYLLABUS } from '../data/class11Syllabus';
 import { useAuth } from '../contexts/AuthContext';
-import { fetchCloudDailyGoals, saveCloudDailyGoals, subscribeToCloudDailyGoals } from '../services/cloudSync';
+import { useBackStep } from '../contexts/BackNavigationContext';
+import { saveCloudDailyGoals, subscribeToCloudDailyGoals } from '../services/cloudSync';
 import {
   ArrowLeft,
   Check,
@@ -36,6 +37,36 @@ interface GoalItem {
   completedAt?: string;
 }
 
+function usesReadChapterStage(subjectName: string, subjectCode: string): boolean {
+  const name = subjectName.trim().toLowerCase();
+  const code = subjectCode.trim().toUpperCase();
+  return (
+    name === 'english' ||
+    name === 'hindi' ||
+    name === 'hindi core' ||
+    name === 'hindi elective' ||
+    code === 'ENG' ||
+    code === 'ENGLISH' ||
+    code === 'HIN' ||
+    code === 'HIN-C' ||
+    code === 'HIN-E'
+  );
+}
+
+function formatGoalStageLabel(subjectName: string, subjectCode: string, stageName: string): string {
+  if (usesReadChapterStage(subjectName, subjectCode) && stageName.trim().toLowerCase() === 'theory') {
+    return 'Read Chapter';
+  }
+  return stageName;
+}
+
+function formatGoalTitle(subjectName: string, subjectCode: string, title: string): string {
+  if (usesReadChapterStage(subjectName, subjectCode)) {
+    return title.replace(/\s[—-]\sTheory$/i, ' — Read Chapter');
+  }
+  return title;
+}
+
 export const DailyGoalsPage: React.FC<DailyGoalsPageProps> = ({
   tokens,
   selectedClass = '9',
@@ -47,6 +78,12 @@ export const DailyGoalsPage: React.FC<DailyGoalsPageProps> = ({
     : (selectedClass === '11' ? CLASS_11_SYLLABUS : CLASS_9_SYLLABUS);
 
   const [activeTab, setActiveTab] = useState<'active' | 'completed'>('active');
+
+  useBackStep(
+    activeTab === 'completed' ? 'daily-goals-completed' : null,
+    () => setActiveTab('active'),
+    'completed'
+  );
 
   // Step 1: Selected Subject
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>(() => activeSyllabus[0]?.id || 'physics');
@@ -62,6 +99,9 @@ export const DailyGoalsPage: React.FC<DailyGoalsPageProps> = ({
 
   // Step 3: Selected Stage
   const [selectedStageId, setSelectedStageId] = useState<string>(() => activeChapter?.stages[0]?.id || '');
+
+  // Current Stage (always falls back cleanly if chapter/book/class changed)
+  const activeStage = activeChapter?.stages.find((s) => s.id === selectedStageId) || activeChapter?.stages[0];
 
   // When subject changes, reset chapter and stage
   const handleSelectSubject = (subId: string) => {
@@ -106,72 +146,89 @@ export const DailyGoalsPage: React.FC<DailyGoalsPageProps> = ({
     return [];
   });
 
-  const isInitialLoaded = useRef(false);
+  const currentUid = currentUser?.uid ?? null;
 
-  // Reload when switching selectedClass or logging in
-  useEffect(() => {
-    isInitialLoaded.current = false;
-    const loadGoals = async () => {
-      let currentLocal: GoalItem[] = [];
+  const persistLocalGoals = useCallback(
+    (nextGoals: GoalItem[]) => {
       try {
-        const saved = localStorage.getItem(storageKey);
-        if (saved) currentLocal = JSON.parse(saved);
-      } catch {
-        currentLocal = [];
+        localStorage.setItem(storageKey, JSON.stringify(nextGoals));
+      } catch (err) {
+        console.error('Failed to persist daily goals locally', err);
       }
+    },
+    [storageKey]
+  );
 
-      if (currentUser) {
-        const cloudData = await fetchCloudDailyGoals(currentUser.uid, selectedClass);
-        if (cloudData && cloudData.length > 0) {
-          // Merge by goal id
+  // Explicit user-mutation persistence: writes to localStorage & Firestore ONLY when
+  // the user adds, toggles, or deletes a goal (eliminates onSnapshot echo loops).
+  const commitGoals = useCallback(
+    (updater: (prev: GoalItem[]) => GoalItem[]) => {
+      setGoals((prev) => {
+        const next = updater(prev);
+        persistLocalGoals(next);
+        if (currentUid) {
+          saveCloudDailyGoals(currentUid, selectedClass, next);
+        }
+        return next;
+      });
+    },
+    [persistLocalGoals, currentUid, selectedClass]
+  );
+
+  // Load local goals immediately when switching class, and attach ONE real-time
+  // listener when signed in (eliminates duplicate getDoc + onSnapshot reads).
+  useEffect(() => {
+    let localGoals: GoalItem[] = [];
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) localGoals = JSON.parse(saved);
+    } catch {
+      localGoals = [];
+    }
+
+    setGoals(localGoals);
+
+    if (!currentUid) return;
+
+    let isFirstSnapshot = true;
+    const unsubscribe = subscribeToCloudDailyGoals(
+      currentUid,
+      selectedClass,
+      (cloudGoals) => {
+        if (isFirstSnapshot && localGoals.length > 0) {
+          isFirstSnapshot = false;
           const idMap = new Map<string, GoalItem>();
-          cloudData.forEach((item) => idMap.set(item.id, item));
-          currentLocal.forEach((item) => {
-            if (!idMap.has(item.id)) idMap.set(item.id, item);
+          cloudGoals.forEach((item: GoalItem) => idMap.set(item.id, item));
+          let addedLocalOnly = false;
+          localGoals.forEach((item) => {
+            if (!idMap.has(item.id)) {
+              idMap.set(item.id, item);
+              addedLocalOnly = true;
+            }
           });
           const merged = Array.from(idMap.values());
           setGoals(merged);
-          localStorage.setItem(storageKey, JSON.stringify(merged));
-          setTimeout(() => { isInitialLoaded.current = true; }, 100);
+          persistLocalGoals(merged);
+          if (addedLocalOnly) {
+            saveCloudDailyGoals(currentUid, selectedClass, merged);
+          }
           return;
-        } else if (currentLocal.length > 0) {
-          await saveCloudDailyGoals(currentUser.uid, selectedClass, currentLocal);
         }
+        isFirstSnapshot = false;
+        setGoals(cloudGoals);
+        persistLocalGoals(cloudGoals);
+      },
+      () => {
+        if (isFirstSnapshot && localGoals.length > 0) {
+          isFirstSnapshot = false;
+          saveCloudDailyGoals(currentUid, selectedClass, localGoals);
+        }
+        isFirstSnapshot = false;
       }
+    );
 
-      setGoals(currentLocal);
-      setTimeout(() => { isInitialLoaded.current = true; }, 100);
-    };
-
-    loadGoals();
-  }, [selectedClass, storageKey, currentUser]);
-
-  // Real-time listener for Daily Goals / Rhythm updates from other devices (Event-driven, ZERO polling)
-  useEffect(() => {
-    if (!currentUser) return;
-    const unsubscribe = subscribeToCloudDailyGoals(currentUser.uid, selectedClass, (cloudGoals) => {
-      setGoals(cloudGoals);
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(cloudGoals));
-      } catch (err) {
-        console.error('Failed to sync cloud daily goals to local storage', err);
-      }
-    });
     return () => unsubscribe();
-  }, [currentUser, selectedClass, storageKey]);
-
-  // Persist daily goals to localStorage & Cloud Firestore (only upon actual changes)
-  useEffect(() => {
-    if (!isInitialLoaded.current) return;
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(goals));
-      if (currentUser) {
-        saveCloudDailyGoals(currentUser.uid, selectedClass, goals);
-      }
-    } catch (e) {
-      console.error('Failed to persist daily goals', e);
-    }
-  }, [goals, storageKey, selectedClass, currentUser]);
+  }, [currentUid, selectedClass, storageKey, persistLocalGoals]);
 
   // Add new Goal
   const handleAddGoal = (e: React.FormEvent) => {
@@ -191,12 +248,12 @@ export const DailyGoalsPage: React.FC<DailyGoalsPageProps> = ({
       completed: false,
     };
 
-    setGoals([newGoal, ...goals]);
+    commitGoals((prev) => [newGoal, ...prev]);
   };
 
   // Toggle goal completion
   const handleToggleGoal = (id: string) => {
-    setGoals((prev) =>
+    commitGoals((prev) =>
       prev.map((g) => {
         if (g.id !== id) return g;
         const willComplete = !g.completed;
@@ -213,11 +270,18 @@ export const DailyGoalsPage: React.FC<DailyGoalsPageProps> = ({
 
   // Delete goal
   const handleDeleteGoal = (id: string) => {
-    setGoals((prev) => prev.filter((g) => g.id !== id));
+    commitGoals((prev) => prev.filter((g) => g.id !== id));
   };
 
-  const activeGoals = goals.filter((g) => !g.completed);
-  const completedGoals = goals.filter((g) => g.completed);
+  const { activeGoals, completedGoals } = useMemo(() => {
+    const active: GoalItem[] = [];
+    const completed: GoalItem[] = [];
+    for (const g of goals) {
+      if (g.completed) completed.push(g);
+      else active.push(g);
+    }
+    return { activeGoals: active, completedGoals: completed };
+  }, [goals]);
 
   return (
     <div className="max-w-3xl mx-auto space-y-8 py-4">
@@ -264,7 +328,7 @@ export const DailyGoalsPage: React.FC<DailyGoalsPageProps> = ({
             </label>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
               {activeSyllabus.map((sub) => {
-                const isSelected = selectedSubjectId === sub.id;
+                const isSelected = activeSubject?.id === sub.id;
                 return (
                   <button
                     key={sub.id}
@@ -296,7 +360,7 @@ export const DailyGoalsPage: React.FC<DailyGoalsPageProps> = ({
               </label>
               <div className="relative">
                 <select
-                  value={selectedChapterId}
+                  value={activeChapter?.id || ''}
                   onChange={(e) => handleSelectChapter(e.target.value)}
                   className="w-full min-h-[46px] px-3.5 py-2 rounded-xl border text-xs font-medium outline-none cursor-pointer appearance-none transition-colors"
                   style={{
@@ -326,7 +390,7 @@ export const DailyGoalsPage: React.FC<DailyGoalsPageProps> = ({
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {activeChapter.stages.map((st) => {
-                  const isSelected = selectedStageId === st.id;
+                  const isSelected = activeStage?.id === st.id;
                   return (
                     <button
                       key={st.id}
@@ -480,7 +544,7 @@ export const DailyGoalsPage: React.FC<DailyGoalsPageProps> = ({
                           {g.subjectCode}
                         </span>
                         <span className="text-[10px] font-mono" style={{ color: tokens.textMuted }}>
-                          {g.stageName}
+                          {formatGoalStageLabel(g.subjectName, g.subjectCode, g.stageName)}
                         </span>
                       </div>
                       <p
@@ -489,7 +553,7 @@ export const DailyGoalsPage: React.FC<DailyGoalsPageProps> = ({
                         }`}
                         style={{ color: tokens.textPrimary }}
                       >
-                        {g.title}
+                        {formatGoalTitle(g.subjectName, g.subjectCode, g.title)}
                       </p>
                     </div>
                   </div>

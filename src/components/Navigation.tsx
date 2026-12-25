@@ -3,6 +3,7 @@ import { ThemeMode, ColorTokens, AcademicClass } from '../types/theme';
 import { Sun, Moon, GraduationCap, Cloud, CheckCircle2, RefreshCw } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { AvatarIcon } from './AvatarIcon';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface NavigationProps {
   themeMode: ThemeMode;
@@ -73,8 +74,11 @@ export const Navigation: React.FC<NavigationProps> = ({
           <span className="font-semibold" style={{ color: tokens.textPrimary }}>{overallPercentage.toFixed(2)}% Completed</span>
         </div>
 
-        {/* Zone 3: Top right corner - Cloud Sync & Theme Toggle */}
+        {/* Zone 3: Top right corner - Install App, Cloud Sync & Theme Toggle */}
         <div className="flex items-center gap-2 sm:gap-3">
+          {/* In-App PWA Install Button (auto-hides when already installed) */}
+          <PWAInstallButton tokens={tokens} variant="header" />
+
           {/* Cloud Sync / Account Button */}
           <button
             onClick={onOpenAuth}

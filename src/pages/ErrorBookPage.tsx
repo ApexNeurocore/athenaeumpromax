@@ -1,11 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { ColorTokens, AcademicClass } from '../types/theme';
 import { CLASS_9_SYLLABUS, SyllabusSubject, SyllabusChapter } from '../data/class9Syllabus';
 import { CLASS_11_SYLLABUS } from '../data/class11Syllabus';
 import { ErrorBookEntry, ErrorUrgency, URGENCY_LABELS } from '../types/errorBook';
 import { compressImage } from '../utils/imageCompressor';
 import { useAuth } from '../contexts/AuthContext';
-import { saveCloudErrorBook, fetchCloudErrorBook, subscribeToCloudErrorBook } from '../services/cloudSync';
+import { useBackStep } from '../contexts/BackNavigationContext';
+import { saveCloudErrorBook, subscribeToCloudErrorBook } from '../services/cloudSync';
 import {
   BookmarkCheck,
   ChevronLeft,
@@ -33,7 +34,15 @@ import {
   FileQuestion,
   Info,
   FlaskConical,
-  Dna
+  Dna,
+  Receipt,
+  Briefcase,
+  TrendingUp,
+  Database,
+  Dumbbell,
+  Rocket,
+  Brain,
+  Scale
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -52,9 +61,9 @@ export const ErrorBookPage: React.FC<ErrorBookPageProps> = ({
   syllabus,
   onBack,
 }) => {
-  // Explicitly ensure the active syllabus matches the selectedClass
+  // Explicitly ensure the active syllabus matches the selectedClass (even when Class 11 subjects are filtered)
   const activeSyllabus = selectedClass === '11'
-    ? (syllabus && syllabus.length > 0 && syllabus.some((s) => s.id === 'physics') ? syllabus : CLASS_11_SYLLABUS)
+    ? (syllabus && syllabus.length > 0 && !syllabus.some((s) => s.id === 'science' || s.id === 'sst') ? syllabus : CLASS_11_SYLLABUS)
     : (syllabus && syllabus.length > 0 && syllabus.some((s) => s.id === 'science' || s.id === 'sst') ? syllabus : CLASS_9_SYLLABUS);
 
   // Navigation states
@@ -87,79 +96,95 @@ export const ErrorBookPage: React.FC<ErrorBookPageProps> = ({
     return [];
   });
 
-  const isInitialLoaded = useRef(false);
+  const currentUid = currentUser?.uid ?? null;
 
-  // Reload when switching selectedClass or logging in
-  useEffect(() => {
-    isInitialLoaded.current = false;
-    const loadEntries = async () => {
-      let currentLocal: ErrorBookEntry[] = [];
+  const persistLocalEntries = useCallback(
+    (nextEntries: ErrorBookEntry[]) => {
       try {
-        const saved = localStorage.getItem(storageKey) || (selectedClass === '9' ? localStorage.getItem('athenaeum_error_book') : null);
-        if (saved) currentLocal = JSON.parse(saved);
-      } catch {
-        currentLocal = [];
+        localStorage.setItem(storageKey, JSON.stringify(nextEntries));
+        if (selectedClass === '9') {
+          localStorage.setItem('athenaeum_error_book', JSON.stringify(nextEntries));
+        }
+      } catch (err) {
+        console.error('Failed to persist error book entries locally', err);
       }
+    },
+    [storageKey, selectedClass]
+  );
 
-      if (currentUser) {
-        const cloudData = await fetchCloudErrorBook(currentUser.uid, selectedClass);
-        if (cloudData && cloudData.length > 0) {
-          // Merge local and cloud by entry id
+  // Explicit user-mutation persistence: writes to localStorage & Firestore ONLY when
+  // the user actually adds, edits, toggles, or deletes an entry (zero echo loops).
+  const commitEntries = useCallback(
+    (updater: (prev: ErrorBookEntry[]) => ErrorBookEntry[]) => {
+      setEntries((prev) => {
+        const next = updater(prev);
+        persistLocalEntries(next);
+        if (currentUid) {
+          saveCloudErrorBook(currentUid, selectedClass, next);
+        }
+        return next;
+      });
+    },
+    [persistLocalEntries, currentUid, selectedClass]
+  );
+
+  // Load local entries immediately when switching class, and use a SINGLE real-time
+  // onSnapshot subscription when signed in (eliminates duplicate getDoc + onSnapshot reads).
+  useEffect(() => {
+    let localEntries: ErrorBookEntry[] = [];
+    try {
+      const saved =
+        localStorage.getItem(storageKey) ||
+        (selectedClass === '9' ? localStorage.getItem('athenaeum_error_book') : null);
+      if (saved) localEntries = JSON.parse(saved);
+    } catch {
+      localEntries = [];
+    }
+
+    setEntries(localEntries);
+
+    if (!currentUid) return;
+
+    let isFirstSnapshot = true;
+    const unsubscribe = subscribeToCloudErrorBook(
+      currentUid,
+      selectedClass,
+      (cloudEntries) => {
+        if (isFirstSnapshot && localEntries.length > 0) {
+          isFirstSnapshot = false;
           const idMap = new Map<string, ErrorBookEntry>();
-          cloudData.forEach((item) => idMap.set(item.id, item));
-          currentLocal.forEach((item) => {
-            if (!idMap.has(item.id)) idMap.set(item.id, item);
+          cloudEntries.forEach((item) => idMap.set(item.id, item));
+          let addedLocalOnly = false;
+          localEntries.forEach((item) => {
+            if (!idMap.has(item.id)) {
+              idMap.set(item.id, item);
+              addedLocalOnly = true;
+            }
           });
           const merged = Array.from(idMap.values());
           setEntries(merged);
-          localStorage.setItem(storageKey, JSON.stringify(merged));
-          setTimeout(() => { isInitialLoaded.current = true; }, 100);
+          persistLocalEntries(merged);
+          if (addedLocalOnly) {
+            saveCloudErrorBook(currentUid, selectedClass, merged);
+          }
           return;
-        } else if (currentLocal.length > 0) {
-          // Seed cloud with local once
-          await saveCloudErrorBook(currentUser.uid, selectedClass, currentLocal);
         }
-      }
-
-      setEntries(currentLocal);
-      setTimeout(() => { isInitialLoaded.current = true; }, 100);
-    };
-
-    loadEntries();
-  }, [selectedClass, storageKey, currentUser]);
-
-  // Real-time listener for Error Book updates from other devices (Event-driven, ZERO polling)
-  useEffect(() => {
-    if (!currentUser) return;
-    const unsubscribe = subscribeToCloudErrorBook(currentUser.uid, selectedClass, (cloudEntries) => {
-      setEntries(cloudEntries);
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(cloudEntries));
-        if (selectedClass === '9') {
-          localStorage.setItem('athenaeum_error_book', JSON.stringify(cloudEntries));
+        isFirstSnapshot = false;
+        setEntries(cloudEntries);
+        persistLocalEntries(cloudEntries);
+      },
+      () => {
+        // Cloud document does not exist yet: seed once if local entries exist
+        if (isFirstSnapshot && localEntries.length > 0) {
+          isFirstSnapshot = false;
+          saveCloudErrorBook(currentUid, selectedClass, localEntries);
         }
-      } catch (err) {
-        console.error('Failed to sync cloud error entries to local storage', err);
+        isFirstSnapshot = false;
       }
-    });
+    );
+
     return () => unsubscribe();
-  }, [currentUser, selectedClass, storageKey]);
-
-  // Persist entries to localStorage & Cloud Firestore (only on actual user modifications)
-  useEffect(() => {
-    if (!isInitialLoaded.current) return;
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(entries));
-      if (selectedClass === '9') {
-        localStorage.setItem('athenaeum_error_book', JSON.stringify(entries));
-      }
-      if (currentUser) {
-        saveCloudErrorBook(currentUser.uid, selectedClass, entries);
-      }
-    } catch (e) {
-      console.error('Failed to persist error book entries', e);
-    }
-  }, [entries, selectedClass, storageKey, currentUser]);
+  }, [currentUid, selectedClass, storageKey, persistLocalEntries]);
 
   // Ensure navigation between subjects and chapters starts at top 0
   useEffect(() => {
@@ -188,16 +213,25 @@ export const ErrorBookPage: React.FC<ErrorBookPageProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const showToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 2500);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), 2500);
   };
 
   // Subject icon helper
   const getSubjectIcon = (subId: string) => {
     switch (subId) {
       case 'maths':
+      case 'applied-maths':
         return <Calculator className="w-5 h-5" />;
       case 'science':
       case 'physics':
@@ -211,10 +245,28 @@ export const ErrorBookPage: React.FC<ErrorBookPageProps> = ({
       case 'english':
         return <BookOpen className="w-5 h-5" />;
       case 'hindi':
+      case 'hindi-core':
+      case 'hindi-elective':
         return <Languages className="w-5 h-5" />;
       case 'computer':
       case 'cs':
         return <Laptop className="w-5 h-5" />;
+      case 'accountancy':
+        return <Receipt className="w-5 h-5" />;
+      case 'business-studies':
+        return <Briefcase className="w-5 h-5" />;
+      case 'economics':
+        return <TrendingUp className="w-5 h-5" />;
+      case 'ip':
+        return <Database className="w-5 h-5" />;
+      case 'physical-education':
+        return <Dumbbell className="w-5 h-5" />;
+      case 'entrepreneurship':
+        return <Rocket className="w-5 h-5" />;
+      case 'psychology':
+        return <Brain className="w-5 h-5" />;
+      case 'legal-studies':
+        return <Scale className="w-5 h-5" />;
       default:
         return <BookmarkCheck className="w-5 h-5" />;
     }
@@ -276,6 +328,45 @@ export const ErrorBookPage: React.FC<ErrorBookPageProps> = ({
     setIsFormOpen(false);
   };
 
+  // Register multi-level back steps (Subject -> Chapter -> Form / Delete Confirm / Lightbox)
+  useBackStep(
+    selectedSubjectId ? `error-subject:${selectedSubjectId}` : null,
+    () => {
+      setSelectedSubjectId(null);
+      setSelectedChapterId(null);
+      resetForm();
+      setSearchQuery('');
+    },
+    selectedSubjectId || undefined
+  );
+
+  useBackStep(
+    selectedSubjectId && selectedChapterId ? `error-chapter:${selectedChapterId}` : null,
+    () => {
+      setSelectedChapterId(null);
+      resetForm();
+    },
+    selectedChapterId || undefined
+  );
+
+  useBackStep(
+    isFormOpen ? 'error-form' : null,
+    () => resetForm(),
+    'form'
+  );
+
+  useBackStep(
+    deleteConfirmId ? `error-delete:${deleteConfirmId}` : null,
+    () => setDeleteConfirmId(null),
+    'confirm-delete'
+  );
+
+  useBackStep(
+    lightboxImage ? 'error-lightbox' : null,
+    () => setLightboxImage(null),
+    'photo'
+  );
+
   // Open edit mode
   const handleOpenEdit = (entry: ErrorBookEntry) => {
     setEditingEntryId(entry.id);
@@ -303,7 +394,7 @@ export const ErrorBookPage: React.FC<ErrorBookPageProps> = ({
 
     if (editingEntryId) {
       // Update existing
-      setEntries((prev) =>
+      commitEntries((prev) =>
         prev.map((item) =>
           item.id === editingEntryId
             ? {
@@ -340,7 +431,7 @@ export const ErrorBookPage: React.FC<ErrorBookPageProps> = ({
           minute: '2-digit',
         }),
       };
-      setEntries((prev) => [newEntry, ...prev]);
+      commitEntries((prev) => [newEntry, ...prev]);
       showToast('Weak question saved to Error Book ✨');
     }
 
@@ -349,52 +440,74 @@ export const ErrorBookPage: React.FC<ErrorBookPageProps> = ({
 
   // Toggle resolved / mastered
   const handleToggleResolved = (id: string) => {
-    setEntries((prev) =>
+    commitEntries((prev) =>
       prev.map((e) => (e.id === id ? { ...e, isResolved: !e.isResolved } : e))
     );
   };
 
   // Delete entry
   const handleDeleteEntry = (id: string) => {
-    setEntries((prev) => prev.filter((e) => e.id !== id));
+    commitEntries((prev) => prev.filter((e) => e.id !== id));
     setDeleteConfirmId(null);
     showToast('Entry removed from Error Book.');
   };
 
-  // Filter entries to only match valid subjects in the active class syllabus
-  const classEntries = entries.filter((entry) =>
-    activeSyllabus.some((sub) => sub.id === entry.subjectId)
-  );
+  // Single-pass O(N) index of valid entries & subject/chapter counts for active class
+  const {
+    classEntries,
+    totalEntries,
+    unresolvedEntries,
+    resolvedEntries,
+    subjectCounts,
+    chapterCounts,
+  } = useMemo(() => {
+    const validSubjectIds = new Set(activeSyllabus.map((sub) => sub.id));
+    const filtered: ErrorBookEntry[] = [];
+    const bySubject = new Map<string, number>();
+    const byChapter = new Map<string, number>();
+    let resolved = 0;
 
-  // Calculated counts
-  const totalEntries = classEntries.length;
-  const unresolvedEntries = classEntries.filter((e) => !e.isResolved).length;
-  const resolvedEntries = classEntries.filter((e) => e.isResolved).length;
+    for (const entry of entries) {
+      if (!validSubjectIds.has(entry.subjectId)) continue;
+      filtered.push(entry);
+      if (entry.isResolved) resolved += 1;
+      bySubject.set(entry.subjectId, (bySubject.get(entry.subjectId) || 0) + 1);
+      byChapter.set(entry.chapterId, (byChapter.get(entry.chapterId) || 0) + 1);
+    }
 
-  const countForSubject = (subId: string) => classEntries.filter((e) => e.subjectId === subId).length;
-  const countForChapter = (chId: string) => classEntries.filter((e) => e.chapterId === chId).length;
+    return {
+      classEntries: filtered,
+      totalEntries: filtered.length,
+      unresolvedEntries: filtered.length - resolved,
+      resolvedEntries: resolved,
+      subjectCounts: bySubject,
+      chapterCounts: byChapter,
+    };
+  }, [entries, activeSyllabus]);
 
-  // Filter entries in chapter view or search
-  const filteredEntries = classEntries.filter((entry) => {
-    const matchSubject = !selectedSubjectId || entry.subjectId === selectedSubjectId;
-    const matchChapter = !selectedChapterId || entry.chapterId === selectedChapterId;
-    const matchUrgency = urgencyFilter === 'all' || entry.urgency === urgencyFilter;
-    const matchStatus =
-      statusFilter === 'all' ||
-      (statusFilter === 'resolved' && entry.isResolved) ||
-      (statusFilter === 'unresolved' && !entry.isResolved);
+  const countForSubject = (subId: string) => subjectCounts.get(subId) || 0;
+  const countForChapter = (chId: string) => chapterCounts.get(chId) || 0;
 
+  // Memoized filtered entries for chapter view or search
+  const filteredEntries = useMemo(() => {
     const query = searchQuery.toLowerCase().trim();
-    const matchSearch =
-      !query ||
-      entry.title.toLowerCase().includes(query) ||
-      entry.questionText.toLowerCase().includes(query) ||
-      entry.chapterTitle.toLowerCase().includes(query) ||
-      entry.subjectName.toLowerCase().includes(query) ||
-      (entry.solutionNote && entry.solutionNote.toLowerCase().includes(query));
+    return classEntries.filter((entry) => {
+      if (selectedSubjectId && entry.subjectId !== selectedSubjectId) return false;
+      if (selectedChapterId && entry.chapterId !== selectedChapterId) return false;
+      if (urgencyFilter !== 'all' && entry.urgency !== urgencyFilter) return false;
+      if (statusFilter === 'resolved' && !entry.isResolved) return false;
+      if (statusFilter === 'unresolved' && entry.isResolved) return false;
 
-    return matchSubject && matchChapter && matchUrgency && matchStatus && matchSearch;
-  });
+      if (!query) return true;
+      return (
+        entry.title.toLowerCase().includes(query) ||
+        entry.questionText.toLowerCase().includes(query) ||
+        entry.chapterTitle.toLowerCase().includes(query) ||
+        entry.subjectName.toLowerCase().includes(query) ||
+        Boolean(entry.solutionNote && entry.solutionNote.toLowerCase().includes(query))
+      );
+    });
+  }, [classEntries, selectedSubjectId, selectedChapterId, urgencyFilter, statusFilter, searchQuery]);
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8 pb-16">
@@ -509,7 +622,7 @@ export const ErrorBookPage: React.FC<ErrorBookPageProps> = ({
 
               <p className="text-xs sm:text-sm font-body leading-relaxed" style={{ color: tokens.textSecondary }}>
                 {selectedClass === '11'
-                  ? 'Every tricky derivation, numerical slip, or conceptual obstacle is your fastest path to a 100%. Log weak questions across Physics, Chemistry, Mathematics, Biology, English, Hindi, and Computer Science CS before exam day.'
+                  ? `Every tricky derivation, numerical slip, or conceptual obstacle is your fastest path to a 100%. Log weak questions across ${activeSyllabus.map((s) => s.name).join(', ')} before exam day.`
                   : 'Every mistake is your fastest path to a 100%. Whenever you get stuck on a question, make a sign error, or encounter a tricky definition, snap a photo or type it here under its chapter. Review them before your exam to ensure zero surprises.'}
               </p>
             </div>

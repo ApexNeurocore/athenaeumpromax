@@ -9,6 +9,8 @@ export interface SyllabusChapter {
   id: string;
   number?: number;
   title: string;
+  bookId?: string;
+  bookName?: string;
   stages: SyllabusStage[];
 }
 

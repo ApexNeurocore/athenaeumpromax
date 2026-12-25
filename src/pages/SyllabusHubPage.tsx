@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { ColorTokens, ProgressBarStyle, AcademicClass } from '../types/theme';
 import { SyllabusSubject, SyllabusChapter, SyllabusStage, calculateSyllabusStats } from '../data/class9Syllabus';
 import { getRandomFunnyPhrase } from '../data/funnyPhrases';
 import { ProgressVisualizer } from '../components/ProgressVisualizer';
+import { useBackStep } from '../contexts/BackNavigationContext';
 import {
   ArrowLeft,
   Target,
@@ -23,7 +24,15 @@ import {
   Laugh,
   FlaskConical,
   Dna,
-  Info
+  Info,
+  Receipt,
+  Briefcase,
+  TrendingUp,
+  Database,
+  Dumbbell,
+  Rocket,
+  Brain,
+  Scale
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -66,29 +75,60 @@ export const SyllabusHubPage: React.FC<SyllabusHubPageProps> = ({
     'sci-ch-1': true,
     'eng-ch-1': true,
     'hin-ch-1': true,
+    'hin-ch-11': true,
+    'helec-antra-g1': true,
     'comp-ch-1': true,
     'phy-ch-1': true,
     'chem-ch-1': true,
     'm11-ch-1': true,
     'bio-ch-1': true,
+    'eng-prose-1': true,
     'eng11-ch-1': true,
+    'cs-ch-1': true,
     'cs11-ch-1': true,
+    'acc-ch-1': true,
+    'bst-ch-1': true,
+    'eco-stat-1': true,
+    'am11-u-1': true,
+    'ip-ch-1': true,
+    'pe-ch-1': true,
+    'ent-ch-1': true,
+    'psy-ch-1': true,
+    'ls-u1-1': true,
   });
 
   // Funny confirmation modal state
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirmation | null>(null);
 
-  const stats = calculateSyllabusStats(syllabus);
-  const activeSubject = syllabus.find((s) => s.id === selectedSubjectId) || syllabus[0] || {
-    id: 'empty',
-    name: 'No Subject',
-    shortCode: 'NONE',
-    chapters: [],
-  };
+  useBackStep(
+    activeTab === 'completed' ? 'syllabus-completed-tab' : null,
+    () => setActiveTab('syllabus'),
+    'completed'
+  );
+
+  useBackStep(
+    pendingConfirm ? 'syllabus-confirm-modal' : null,
+    () => setPendingConfirm(null),
+    'confirm'
+  );
+
+  const stats = useMemo(() => calculateSyllabusStats(syllabus), [syllabus]);
+  const activeSubject = useMemo(
+    () =>
+      syllabus.find((s) => s.id === selectedSubjectId) ||
+      syllabus[0] || {
+        id: 'empty',
+        name: 'No Subject',
+        shortCode: 'NONE',
+        chapters: [],
+      },
+    [syllabus, selectedSubjectId]
+  );
 
   const getSubjectIcon = (id: string) => {
     switch (id) {
       case 'maths':
+      case 'applied-maths':
         return <Calculator className="w-5 h-5" />;
       case 'science':
         return <Atom className="w-5 h-5" />;
@@ -103,10 +143,28 @@ export const SyllabusHubPage: React.FC<SyllabusHubPageProps> = ({
       case 'sst':
         return <Globe className="w-5 h-5" />;
       case 'hindi':
+      case 'hindi-core':
+      case 'hindi-elective':
         return <Feather className="w-5 h-5" />;
       case 'computer':
       case 'cs':
         return <Laptop className="w-5 h-5" />;
+      case 'accountancy':
+        return <Receipt className="w-5 h-5" />;
+      case 'business-studies':
+        return <Briefcase className="w-5 h-5" />;
+      case 'economics':
+        return <TrendingUp className="w-5 h-5" />;
+      case 'ip':
+        return <Database className="w-5 h-5" />;
+      case 'physical-education':
+        return <Dumbbell className="w-5 h-5" />;
+      case 'entrepreneurship':
+        return <Rocket className="w-5 h-5" />;
+      case 'psychology':
+        return <Brain className="w-5 h-5" />;
+      case 'legal-studies':
+        return <Scale className="w-5 h-5" />;
       default:
         return <BookOpen className="w-5 h-5" />;
     }
@@ -147,30 +205,34 @@ export const SyllabusHubPage: React.FC<SyllabusHubPageProps> = ({
     setPendingConfirm(null);
   };
 
-  // Gather all completed stages across all subjects for the 'Completed' tab
-  const allCompletedStages: {
-    subjectId: string;
-    subjectName: string;
-    chapterId: string;
-    chapterTitle: string;
-    stage: SyllabusStage;
-  }[] = [];
+  // Gather all completed stages across all subjects for the 'Completed' tab (memoized)
+  const allCompletedStages = useMemo(() => {
+    const list: {
+      subjectId: string;
+      subjectName: string;
+      chapterId: string;
+      chapterTitle: string;
+      stage: SyllabusStage;
+    }[] = [];
 
-  syllabus.forEach((sub) => {
-    sub.chapters.forEach((ch) => {
-      ch.stages.forEach((st) => {
-        if (st.completed) {
-          allCompletedStages.push({
-            subjectId: sub.id,
-            subjectName: sub.name,
-            chapterId: ch.id,
-            chapterTitle: ch.title,
-            stage: st,
-          });
-        }
+    syllabus.forEach((sub) => {
+      sub.chapters.forEach((ch) => {
+        ch.stages.forEach((st) => {
+          if (st.completed) {
+            list.push({
+              subjectId: sub.id,
+              subjectName: sub.name,
+              chapterId: ch.id,
+              chapterTitle: ch.title,
+              stage: st,
+            });
+          }
+        });
       });
     });
-  });
+
+    return list;
+  }, [syllabus]);
 
   return (
     <div className="space-y-8 sm:space-y-10 py-4 max-w-5xl mx-auto">
@@ -212,7 +274,10 @@ export const SyllabusHubPage: React.FC<SyllabusHubPageProps> = ({
               Master Syllabus Progress
             </h2>
             <p className="text-xs sm:text-sm font-body mt-1" style={{ color: tokens.textSecondary }}>
-              Comprehensive stage-wise completion across all {syllabus.length} Class {selectedClass}th subjects.
+              Comprehensive stage-wise completion across{' '}
+              {syllabus.length === 1
+                ? `your 1 Class ${selectedClass}th subject.`
+                : `all ${syllabus.length} Class ${selectedClass}th subjects.`}
             </p>
           </div>
 
@@ -250,7 +315,7 @@ export const SyllabusHubPage: React.FC<SyllabusHubPageProps> = ({
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {stats.subjectStats.map((subStat) => {
-            const isSelected = selectedSubjectId === subStat.id && activeTab === 'syllabus';
+            const isSelected = activeSubject.id === subStat.id && activeTab === 'syllabus';
             return (
               <button
                 key={subStat.id}
@@ -403,27 +468,76 @@ export const SyllabusHubPage: React.FC<SyllabusHubPageProps> = ({
 
             {/* Instruction callout */}
             <p className="text-xs sm:text-sm font-body" style={{ color: tokens.textSecondary }}>
-              Click on any chapter below to expand its stages (Theory, Intext Questions, Exercises, Examples).
+              Click on any chapter below to expand its stages (
+              {activeSubject.id === 'english' ||
+              activeSubject.id === 'hindi-core' ||
+              activeSubject.id === 'hindi-elective'
+                ? selectedClass === '11'
+                  ? 'Read Chapter, Exercise'
+                  : 'Reading, Intext, Exercise'
+                : 'Theory, Intext Questions, Exercises, Examples'}
+              ).
               Tick any completed stage to verify and send it to the <strong>Completed</strong> tab.
             </p>
 
-            {/* Chapters Accordion List */}
+            {/* Chapters Accordion List (with book headers when subject spans multiple books) */}
             <div className="space-y-4">
-              {activeSubject.chapters.map((ch) => {
+              {activeSubject.chapters.map((ch, idx) => {
+                const prevBookId = idx > 0 ? activeSubject.chapters[idx - 1].bookId : undefined;
+                const showBookHeader = Boolean(ch.bookName) && ch.bookId !== prevBookId;
+                const bookChapters = showBookHeader
+                  ? activeSubject.chapters.filter((item) => item.bookId === ch.bookId)
+                  : [];
+                const bookCompletedStages = showBookHeader
+                  ? bookChapters.reduce((sum, item) => sum + item.stages.filter((s) => s.completed).length, 0)
+                  : 0;
+                const bookTotalStages = showBookHeader
+                  ? bookChapters.reduce((sum, item) => sum + item.stages.length, 0)
+                  : 0;
+
                 const isExpanded = !!expandedChapterIds[ch.id];
                 const totalStages = ch.stages.length;
                 const completedInChapter = ch.stages.filter((s) => s.completed).length;
                 const isChapterComplete = totalStages > 0 && completedInChapter === totalStages;
 
                 return (
-                  <div
-                    key={ch.id}
-                    className="rounded-xl border transition-all overflow-hidden"
-                    style={{
-                      backgroundColor: tokens.canvas,
-                      borderColor: tokens.borderSubtle,
-                    }}
-                  >
+                  <React.Fragment key={ch.id}>
+                    {showBookHeader && (
+                      <div
+                        className={`flex items-center justify-between gap-2 pb-2 border-b ${idx > 0 ? 'pt-4' : 'pt-1'}`}
+                        style={{ borderColor: tokens.borderSubtle }}
+                      >
+                        <div className="flex items-center gap-2">
+                          <BookOpen className="w-4 h-4" style={{ color: tokens.accentPrimary }} />
+                          <span
+                            className="text-sm sm:text-base font-serif font-bold"
+                            style={{ color: tokens.textPrimary }}
+                          >
+                            {ch.bookName}
+                          </span>
+                          <span
+                            className="text-[10px] font-mono px-2 py-0.5 rounded border"
+                            style={{
+                              backgroundColor: tokens.canvas,
+                              borderColor: tokens.borderSubtle,
+                              color: tokens.textMuted,
+                            }}
+                          >
+                            {bookChapters.length} Ch
+                          </span>
+                        </div>
+                        <span className="text-[11px] font-mono" style={{ color: tokens.accentPrimary }}>
+                          {bookCompletedStages}/{bookTotalStages} stages
+                        </span>
+                      </div>
+                    )}
+                    <div
+                      className="rounded-xl border transition-all overflow-hidden"
+                      style={{
+                        backgroundColor: tokens.canvas,
+                        borderColor: tokens.borderSubtle,
+                      }}
+                    >
                     {/* Chapter Header */}
                     <div
                       onClick={() => toggleChapter(ch.id)}
@@ -523,7 +637,8 @@ export const SyllabusHubPage: React.FC<SyllabusHubPageProps> = ({
                         </motion.div>
                       )}
                     </AnimatePresence>
-                  </div>
+                    </div>
+                  </React.Fragment>
                 );
               })}
             </div>

@@ -2,6 +2,8 @@ export type ThemeMode = 'light' | 'dark';
 
 export type AcademicClass = '9' | '11';
 
+export type Class11Stream = 'science' | 'commerce' | 'humanities';
+
 export type ThemePalette =
   | 'nordic-sage'
   | 'sakura-pink'
@@ -67,6 +69,7 @@ export interface SubjectProgress {
 export type ActiveSection =
   | 'home'
   | 'syllabus'
+  | 'test-series'
   | 'error-book'
   | 'focus-timer'
   | 'daily-goals'
